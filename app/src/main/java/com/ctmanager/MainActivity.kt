@@ -100,11 +100,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setItems(arrayOf("Pilih folder", "Shizuku access", "Tentang CT Manager")) { _, which ->
+                    .setItems(arrayOf("Pilih folder", "Shizuku access", "Dukung CT Manager", "Tentang CT Manager")) { _, which ->
                         when (which) {
                             0 -> chooseFolder()
                             1 -> requestShizukuAccess()
-                            2 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android").setPositiveButton("OK", null).show()
+                            2 -> showSupportDialog()
+                            3 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android").setPositiveButton("OK", null).show()
                         }
                     }.show()
             }
@@ -144,6 +145,33 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(58), dp(58)))
         page.addView(bottom)
         setContentView(page)
+    }
+
+    private fun showSupportDialog() {
+        val supportPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), dp(8))
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        supportPanel.addView(label("♥", 38f, 0xFF718FE2.toInt(), true).apply {
+            gravity = Gravity.CENTER
+        })
+        supportPanel.addView(label("Support CT Manager", 19f, white, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8))
+        })
+        supportPanel.addView(label(
+            "Kalau CT Manager bermanfaat, dukungan kamu membantu pengembangan fitur dan perbaikan aplikasi.",
+            14f, muted
+        ).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
+        supportPanel.addView(label("Donasi PayPal: segera hadir", 13f, 0xFF8FAEFF.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(16), 0, 0)
+        })
+        AlertDialog.Builder(this)
+            .setView(supportPanel)
+            .setPositiveButton("Mengerti", null)
+            .show()
     }
 
     private fun storageStats(): Triple<String, String, Float> {
