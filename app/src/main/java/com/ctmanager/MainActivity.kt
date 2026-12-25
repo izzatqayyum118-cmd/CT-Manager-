@@ -3,7 +3,7 @@ package com.ctmanager
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
-import android.net.Uri
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -20,8 +20,14 @@ import java.io.InputStreamReader
 class MainActivity : Activity() {
     private val pickFolderRequest = 4101
     private var currentFolder: DocumentFile? = null
+    private var rootFolder: DocumentFile? = null
     private lateinit var content: LinearLayout
     private lateinit var locationLabel: TextView
+    private val bg = 0xFF111315.toInt()
+    private val panel = 0xFF1B1F21.toInt()
+    private val muted = 0xFF929A98.toInt()
+    private val white = 0xFFF0F3F1.toInt()
+    private val accent = 0xFFB6E36A.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,52 +35,110 @@ class MainActivity : Activity() {
         restoreFolder()
     }
 
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun label(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }
+
     private fun buildScreen() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 12)
-            setBackgroundColor(0xFF101114.toInt())
+            setPadding(dp(20), dp(22), dp(20), dp(12))
+            setBackgroundColor(bg)
         }
 
-        val title = TextView(this).apply {
-            text = "CT Manager"
-            textSize = 25f
-            setTextColor(0xFFFFFFFF.toInt())
-        }
-        page.addView(title)
-
-        locationLabel = TextView(this).apply {
-            text = "Pilih folder untuk mulai"
-            textSize = 13f
-            setTextColor(0xFFB8BBC4.toInt())
-            setPadding(0, 8, 0, 14)
-        }
-        page.addView(locationLabel)
-
-        val actions = LinearLayout(this).apply {
+        val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        actions.addView(actionButton("Pilih folder") { chooseFolder() })
-        actions.addView(actionButton("Folder baru") { createItem(true) })
-        actions.addView(actionButton("File baru") { createItem(false) })
-        page.addView(actions)
+        val mark = TextView(this).apply {
+            text = "CT"
+            textSize = 17f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(bg)
+            gravity = Gravity.CENTER
+            setBackgroundColor(accent)
+            val size = dp(42)
+            layoutParams = LinearLayout.LayoutParams(size, size)
+        }
+        brand.addView(mark)
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        brandText.addView(label("CT MANAGER", 18f, white, true))
+        brandText.addView(label("FILE EXPLORER  /  ANDROID", 10f, muted))
+        brand.addView(brandText)
+        page.addView(brand)
+
+        page.addView(label("Your files,\nunder control.", 27f, white, true).apply {
+            setPadding(0, dp(28), 0, dp(5))
+        })
+        page.addView(label("Pilih folder untuk mulai mengelola file.", 13f, muted).apply {
+            setPadding(0, 0, 0, dp(18))
+        })
+
+        val pick = actionButton("PILIH FOLDER", true) { chooseFolder() }
+        page.addView(pick, LinearLayout.LayoutParams(-1, dp(48)))
+
+        val locationCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(panel)
+        }
+        locationCard.addView(label("LOKASI SEKARANG", 10f, muted, true))
+        locationLabel = label("Belum ada folder dipilih", 14f, white, true).apply {
+            setPadding(0, dp(5), 0, 0)
+        }
+        locationCard.addView(locationLabel)
+        val cardParams = LinearLayout.LayoutParams(-1, -2)
+        cardParams.topMargin = dp(16)
+        page.addView(locationCard, cardParams)
+
+        val section = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(22), 0, dp(10))
+        }
+        section.addView(label("FILE & FOLDER", 12f, white, true))
+        section.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        section.addView(label("TAP UNTUK BUKA", 9f, muted))
+        page.addView(section)
 
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 12, 0, 0)
         }
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, 0)
+        }
+        footer.addView(actionButton("＋  FOLDER", false) { createItem(true) },
+            LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(6) })
+        footer.addView(actionButton("＋  FILE", false) { createItem(false) },
+            LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginStart = dp(6) })
+        page.addView(footer)
         setContentView(page)
     }
 
-    private fun actionButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        textSize = 11f
-        setOnClickListener { action() }
-    }
+    private fun actionButton(textValue: String, primary: Boolean, action: () -> Unit) =
+        Button(this).apply {
+            text = textValue
+            textSize = 11f
+            isAllCaps = false
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(if (primary) bg else white)
+            setBackgroundColor(if (primary) accent else panel)
+            setOnClickListener { action() }
+        }
 
     private fun chooseFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
@@ -85,7 +149,7 @@ class MainActivity : Activity() {
         startActivityForResult(intent, pickFolderRequest)
     }
 
-    @Deprecated("Using the activity result callback for broad Android compatibility")
+    @Deprecated("Using activity result callback for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == pickFolderRequest && resultCode == RESULT_OK) {
@@ -93,7 +157,8 @@ class MainActivity : Activity() {
             val flags = data.flags and
                 (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             contentResolver.takePersistableUriPermission(uri, flags)
-            currentFolder = DocumentFile.fromTreeUri(this, uri)
+            rootFolder = DocumentFile.fromTreeUri(this, uri)
+            currentFolder = rootFolder
             refreshFiles()
         }
     }
@@ -102,8 +167,22 @@ class MainActivity : Activity() {
         val permission = contentResolver.persistedUriPermissions
             .firstOrNull { it.isReadPermission && it.isWritePermission }
         if (permission != null) {
-            currentFolder = DocumentFile.fromTreeUri(this, permission.uri)
+            rootFolder = DocumentFile.fromTreeUri(this, permission.uri)
+            currentFolder = rootFolder
             refreshFiles()
+        } else {
+            addEmptyState()
+        }
+    }
+
+    override fun onBackPressed() {
+        val current = currentFolder
+        val root = rootFolder
+        if (current != null && root != null && current.uri != root.uri) {
+            currentFolder = current.parentFile ?: root
+            refreshFiles()
+        } else {
+            super.onBackPressed()
         }
     }
 
@@ -111,7 +190,8 @@ class MainActivity : Activity() {
         content.removeAllViews()
         val folder = currentFolder
         if (folder == null) {
-            locationLabel.text = "Belum ada folder yang dipilih"
+            locationLabel.text = "Belum ada folder dipilih"
+            addEmptyState()
             return
         }
         locationLabel.text = folder.name ?: "Folder dipilih"
@@ -119,42 +199,63 @@ class MainActivity : Activity() {
             compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" }
         )
         if (entries.isEmpty()) {
-            addMessage("Folder ini kosong.")
+            addEmptyState("Folder ini masih kosong.")
             return
         }
         entries.forEach { file ->
-            val row = TextView(this).apply {
-                text = (if (file.isDirectory) "📁  " else "📄  ") + (file.name ?: "Tanpa nama")
-                textSize = 16f
-                setTextColor(0xFFF0F0F0.toInt())
-                setPadding(12, 15, 12, 15)
-                setBackgroundColor(0xFF1B1D22.toInt())
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(13), dp(12), dp(12), dp(12))
+                setBackgroundColor(panel)
+                isClickable = true
+                isFocusable = true
                 setOnClickListener {
                     if (file.isDirectory) {
                         currentFolder = file
                         refreshFiles()
-                    } else {
-                        openFile(file)
-                    }
+                    } else openFile(file)
                 }
                 setOnLongClickListener {
                     confirmDelete(file)
                     true
                 }
             }
+            val icon = label(if (file.isDirectory) "▰" else "▤", 21f, accent, true).apply {
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+            }
+            row.addView(icon)
+            val details = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), 0, 0, 0)
+            }
+            details.addView(label(file.name ?: "Tanpa nama", 14f, white, true))
+            details.addView(label(if (file.isDirectory) "FOLDER" else file.type ?: "FILE", 10f, muted).apply {
+                setPadding(0, dp(3), 0, 0)
+            })
+            row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label("›", 24f, muted))
             val params = LinearLayout.LayoutParams(-1, -2)
-            params.bottomMargin = 6
+            params.bottomMargin = dp(7)
             content.addView(row, params)
         }
     }
 
-    private fun addMessage(message: String) {
-        content.addView(TextView(this).apply {
-            text = message
-            textSize = 14f
-            setTextColor(0xFFB8BBC4.toInt())
-            setPadding(8, 18, 8, 18)
+    private fun addEmptyState(message: String = "Pilih folder untuk melihat file di sini.") {
+        content.removeAllViews()
+        val empty = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(30), dp(18), dp(30))
+            setBackgroundColor(panel)
+        }
+        empty.addView(label("▱", 32f, accent, true).apply { gravity = Gravity.CENTER })
+        empty.addView(label(message, 13f, muted).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
         })
+        content.addView(empty)
     }
 
     private fun createItem(isFolder: Boolean) {
@@ -164,9 +265,10 @@ class MainActivity : Activity() {
         }
         val input = EditText(this).apply {
             hint = if (isFolder) "Nama folder" else "nama.txt"
+            setSingleLine(true)
         }
         AlertDialog.Builder(this)
-            .setTitle(if (isFolder) "Buat folder" else "Buat file teks")
+            .setTitle(if (isFolder) "Folder baru" else "File teks baru")
             .setView(input)
             .setNegativeButton("Batal", null)
             .setPositiveButton("Buat") { _, _ ->
@@ -197,10 +299,10 @@ class MainActivity : Activity() {
                 setText(text)
                 gravity = Gravity.TOP
                 minLines = 12
-                setTextColor(0xFFEEEEEE.toInt())
-                setHintTextColor(0xFF888888.toInt())
-                setBackgroundColor(0xFF181A1F.toInt())
-                setPadding(18, 18, 18, 18)
+                setTextColor(white)
+                setHintTextColor(muted)
+                setBackgroundColor(panel)
+                setPadding(dp(14), dp(14), dp(14), dp(14))
             }
             AlertDialog.Builder(this)
                 .setTitle(file.name ?: "Editor")
