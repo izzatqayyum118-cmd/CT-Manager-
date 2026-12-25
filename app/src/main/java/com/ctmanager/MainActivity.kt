@@ -694,18 +694,40 @@ class MainActivity : Activity() {
                 }.show()
             return
         }
-        try {
-            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-                setDataAndType(file.uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+        val apkUri = file.uri
+        val mimeType = "application/vnd.android.package-archive"
+        val readFlag = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val intents = listOf(
+            Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                setDataAndType(apkUri, mimeType)
+                addFlags(readFlag)
+                clipData = android.content.ClipData.newUri(contentResolver, "CT Manager APK", apkUri)
                 putExtra(Intent.EXTRA_RETURN_RESULT, true)
+            },
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, mimeType)
+                addFlags(readFlag)
+                clipData = android.content.ClipData.newUri(contentResolver, "CT Manager APK", apkUri)
             }
-            startActivity(installIntent)
-        } catch (_: android.content.ActivityNotFoundException) {
-            toast("Android package installer could not be opened. Check that your device's system installer is enabled.")
-        } catch (_: Exception) {
-            toast("Unable to start APK installation")
+        )
+
+        var lastError: Exception? = null
+        for (installIntent in intents) {
+            try {
+                startActivity(installIntent)
+                return
+            } catch (error: Exception) {
+                lastError = error
+            }
         }
+
+        val message = when (lastError) {
+            is SecurityException -> "Android denied access to this APK. Try choosing the APK again from its folder."
+            is android.content.ActivityNotFoundException -> "No Android package installer is available. Check that the system Package Installer is enabled."
+            else -> "Could not open Android's APK installer: ${lastError?.javaClass?.simpleName ?: "unknown error"}"
+        }
+        toast(message)
     }
 
     private fun openFile(file: DocumentFile) {
