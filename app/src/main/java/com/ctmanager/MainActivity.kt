@@ -137,31 +137,51 @@ class MainActivity : Activity() {
             })
         }
         page.addView(searchBox, LinearLayout.LayoutParams(-1, dp(44)).apply { setMargins(dp(10), dp(8), dp(10), dp(4)) })
-        locationLabel = label("Select storage folder", 11f, muted).apply { setPadding(dp(12), dp(7), dp(12), dp(7)) }
+        locationLabel = label("Select storage folder", 11f, muted, true).apply {
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setBackgroundColor(0xFF171A1B.toInt())
+        }
         page.addView(locationLabel)
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(14)) }
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val bottom = LinearLayout(this).apply {
-            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(7), dp(20), dp(12))
-            setBackgroundColor(0xFF171717.toInt())
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(6), dp(5), dp(6))
+            setBackgroundColor(0xFF171A1B.toInt())
         }
-        bottom.addView(TextView(this).apply {
-            text = "+"; textSize = 30f; gravity = Gravity.CENTER
-            setTypeface(null, Typeface.NORMAL); setTextColor(bg)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(accent)
+        fun tool(labelText: String, symbol: String, action: () -> Unit) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                setOnClickListener { action() }
+                addView(label(symbol, 19f, accent, true).apply { gravity = Gravity.CENTER })
+                addView(label(labelText, 10f, white, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
             }
-            contentDescription = "Create"
-            setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setTitle("Create")
-                    .setItems(arrayOf("New folder", "New text file", "Choose storage")) { _, which ->
-                        when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
-                    }.show()
-            }
-        }, LinearLayout.LayoutParams(dp(56), dp(56)))
+            bottom.addView(item, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }
+        tool("Up", "↑") {
+            val current = currentFolder
+            if (current != null && current.uri != rootFolder?.uri) {
+                currentFolder = current.parentFile ?: rootFolder
+                refreshFiles()
+            } else toast("Already at storage root")
+        }
+        tool("New", "+") {
+            AlertDialog.Builder(this@MainActivity).setTitle("Create")
+                .setItems(arrayOf("New folder", "New text file")) { _, which -> createItem(which == 0) }.show()
+        }
+        tool("Search", "⌕") {
+            searchBox.visibility = if (searchBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (searchBox.visibility == View.VISIBLE) searchBox.requestFocus()
+            else { searchBox.setText(""); searchQuery = ""; refreshFiles() }
+        }
+        tool("Storage", "▤") { chooseFolder() }
         page.addView(bottom)
         setContentView(page)
     }
@@ -475,10 +495,12 @@ class MainActivity : Activity() {
         val folderName = folder.name ?: "Storage"
         if (::pathTitle.isInitialized) pathTitle.text = folderName
         if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Selected folder"
-        locationLabel.text = folderName
         val entries = folder.listFiles().filter { file ->
             searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
         }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
+        val folderCount = entries.count { it.isDirectory }
+        val fileCount = entries.size - folderCount
+        locationLabel.text = "$folderName  ·  $folderCount folders  ·  $fileCount files"
         if (folder.uri != rootFolder?.uri && searchQuery.isBlank()) {
             content.addView(explorerRow("parent", "..", "Parent folder") {
                 currentFolder = folder.parentFile ?: rootFolder; refreshFiles()
@@ -511,8 +533,8 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(7), dp(10), dp(7))
-            setBackgroundColor(bg)
+            setPadding(dp(8), dp(6), dp(10), dp(6))
+            setBackgroundColor(panel)
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
@@ -561,7 +583,7 @@ class MainActivity : Activity() {
         val divider = View(this).apply { setBackgroundColor(0xFF252A2B.toInt()) }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(row, LinearLayout.LayoutParams(-1, dp(62)))
+            addView(row, LinearLayout.LayoutParams(-1, dp(60)))
             addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
         }
     }
