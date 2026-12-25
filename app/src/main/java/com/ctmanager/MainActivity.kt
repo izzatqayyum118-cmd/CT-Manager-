@@ -48,6 +48,8 @@ class MainActivity : Activity() {
     private lateinit var shizukuStatus: TextView
     private var searchQuery = ""
     private var categoryFilter = ""
+    private var pendingTransfer: DocumentFile? = null
+    private var pendingCut = false
     private val shizukuRequestCode = 2407
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == shizukuRequestCode) {
@@ -108,9 +110,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setItems(arrayOf("Multi-select", "Create  ›", "Settings", "About", "Support CT Manager", "Exit")) { _, which ->
+                    .setItems(arrayOf("Multi-select", "Create  ›", "Settings", "About", "Donate", "Paste", "Exit")) { _, which ->
                         when (which) {
-                            0 -> toast("Long-press a file to select or delete it")
+                            0 -> toast("Long-press a file to open its actions")
                             1 -> AlertDialog.Builder(this@MainActivity)
                                 .setItems(arrayOf("Folder", "Text file")) { _, item -> createItem(item == 0) }.show()
                             2 -> showSettingsScreen()
@@ -118,7 +120,8 @@ class MainActivity : Activity() {
                                 .setMessage("CT Manager 0.2.0\\nAndroid file manager")
                                 .setPositiveButton("OK", null).show()
                             4 -> showSupportDialog()
-                            5 -> finish()
+                            5 -> pastePending()
+                            6 -> finish()
                         }
                     }.show()
             }
@@ -536,7 +539,7 @@ class MainActivity : Activity() {
             }
             content.addView(explorerRow(icon, file.name ?: "Unnamed file", subtitle) {
                 if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
-            }.apply { setOnLongClickListener { confirmDelete(file); true } }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
+            }.apply { setOnLongClickListener { showFileActions(file); true } }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
     }
 
@@ -808,6 +811,57 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showFileActions(file: DocumentFile) {
+        val actions = arrayOf("Open", "Copy", "Cut", "File information", "Delete")
+        AlertDialog.Builder(this).setTitle(file.name ?: "File actions")
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
+                    1 -> { pendingTransfer = file; pendingCut = false; toast("Copied to clipboard. Open a destination folder and choose Paste.") }
+                    2 -> { pendingTransfer = file; pendingCut = true; toast("Ready to move. Open a destination folder and choose Paste.") }
+                    3 -> showInfo(file)
+                    4 -> confirmDelete(file)
+                }
+            }.show()
+    }
+
+    private fun pastePending() {
+        val source = pendingTransfer ?: run { toast("Clipboard is empty"); return }
+        val destination = currentFolder ?: run { toast("Choose a destination folder first"); return }
+        if (source.uri == destination.uri) { toast("Source and destination are the same folder"); return }
+        val sourceUri = source.uri.toString().trimEnd(47.toChar()) + "/"
+        if (source.isDirectory && destination.uri.toString().startsWith(sourceUri)) { toast("A folder cannot be copied into itself"); return }
+        try {
+            copyDocument(source, destination)
+            if (pendingCut && !source.delete()) { toast("Copied, but the original could not be removed"); refreshFiles(); return }
+            pendingTransfer = null; pendingCut = false; refreshFiles(); toast("File operation completed")
+        } catch (_: Exception) { refreshFiles(); toast("Unable to copy this item. Check folder permissions and available space.") }
+    }
+
+    private fun copyDocument(source: DocumentFile, destination: DocumentFile) {
+        val targetName = uniqueDocumentName(destination, source.name ?: "Unnamed")
+        if (source.isDirectory) {
+            val target = destination.createDirectory(targetName) ?: throw java.io.IOException("Unable to create destination folder")
+            source.listFiles().forEach { child -> copyDocument(child, target) }
+        } else {
+            val target = destination.createFile(source.type ?: "application/octet-stream", targetName)
+                ?: throw java.io.IOException("Unable to create destination file")
+            contentResolver.openInputStream(source.uri)?.use { input ->
+                contentResolver.openOutputStream(target.uri, "w")?.use { output -> input.copyTo(output) }
+                    ?: throw java.io.IOException("Unable to write destination file")
+            } ?: throw java.io.IOException("Unable to read source file")
+        }
+    }
+
+    private fun uniqueDocumentName(folder: DocumentFile, name: String): String {
+        if (folder.findFile(name) == null) return name
+        val dot = name.lastIndexOf(46.toChar())
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val extension = if (dot > 0) name.substring(dot) else ""
+        var index = 1
+        while (folder.findFile("$base ($index)$extension") != null) index++
+        return "$base ($index)$extension"
+    }
     private fun showInfo(file: DocumentFile) {
         AlertDialog.Builder(this)
             .setTitle(file.name ?: "Info file")
