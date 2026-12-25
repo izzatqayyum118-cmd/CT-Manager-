@@ -482,6 +482,50 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun isProtectedAndroidFolder(folder: DocumentFile): Boolean {
+        val path = folder.uri.path?.lowercase() ?: return false
+        return path.contains("/android/data") || path.contains("/android/obb")
+    }
+
+    private fun shellQuote(value: String): String =
+        "'" + value.replace("'", "'\\''") + "'"
+
+    private fun listProtectedFolder(folder: DocumentFile): List<DocumentFile>? {
+        if (!isProtectedAndroidFolder(folder)) return null
+        return try {
+            if (!Shizuku.pingBinder() ||
+                Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                toast("Enable Shizuku access to browse this folder")
+                return emptyList()
+            }
+            val path = folder.uri.path ?: return emptyList()
+            val process = Shizuku.newProcess(
+                arrayOf("sh", "-c", "ls -1Ap " + shellQuote(path)),
+                null,
+                null
+            )
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            val exitCode = process.waitFor()
+            if (exitCode != 0) {
+                toast("This folder is not accessible with the current Shizuku session")
+                emptyList()
+            } else {
+                output.lineSequence()
+                    .filter { it.isNotBlank() && it != "./" && it != "../" }
+                    .map { entry ->
+                        val isDirectory = entry.endsWith("/")
+                        val name = if (isDirectory) entry.dropLast(1) else entry
+                        DocumentFile.fromFile(File(path, name))
+                    }
+                    .toList()
+                    .sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
+            }
+        } catch (_: Exception) {
+            toast("Unable to read this folder. Check Shizuku access.")
+            emptyList()
+        }
+    }
+
     private fun refreshFiles() {
         if (!::content.isInitialized) return
         content.removeAllViews()
@@ -495,7 +539,8 @@ class MainActivity : Activity() {
         val folderName = folder.name ?: "Storage"
         if (::pathTitle.isInitialized) pathTitle.text = folderName
         if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Selected folder"
-        val entries = folder.listFiles().filter { file ->
+        val protectedEntries = listProtectedFolder(folder)
+        val entries = (protectedEntries ?: folder.listFiles().toList()).filter { file ->
             searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
         }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
         val folderCount = entries.count { it.isDirectory }
