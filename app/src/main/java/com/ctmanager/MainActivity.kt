@@ -18,6 +18,10 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 
 class MainActivity : Activity() {
+    companion object {
+        init { System.loadLibrary("ctnative") }
+        @JvmStatic external fun nativeFileLabel(name: String): String
+    }
     private val pickFolderRequest = 4101
     private var currentFolder: DocumentFile? = null
     private var rootFolder: DocumentFile? = null
@@ -231,7 +235,7 @@ class MainActivity : Activity() {
                 setPadding(dp(10), 0, 0, 0)
             }
             details.addView(label(file.name ?: "Tanpa nama", 14f, white, true))
-            details.addView(label(if (file.isDirectory) "FOLDER" else file.type ?: "FILE", 10f, muted).apply {
+            details.addView(label(if (file.isDirectory) "FOLDER" else nativeFileLabel(file.name ?: ""), 10f, muted).apply {
                 setPadding(0, dp(3), 0, 0)
             })
             row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
