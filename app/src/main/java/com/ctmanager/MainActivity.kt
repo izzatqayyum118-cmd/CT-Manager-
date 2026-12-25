@@ -144,20 +144,20 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF171717.toInt())
         }
         bottom.addView(TextView(this).apply {
-            text = "+   CREATE"; textSize = 13f; gravity = Gravity.CENTER
-            setTypeface(null, Typeface.BOLD); setTextColor(bg)
+            text = "+"; textSize = 30f; gravity = Gravity.CENTER
+            setTypeface(null, Typeface.NORMAL); setTextColor(bg)
             background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
+                shape = GradientDrawable.OVAL
                 setColor(accent)
             }
-            setPadding(dp(16), 0, dp(16), 0)
+            contentDescription = "Create"
             setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setTitle("Create new")
-                    .setItems(arrayOf("Folder", "Text file", "Choose storage")) { _, which ->
+                AlertDialog.Builder(this@MainActivity).setTitle("Create")
+                    .setItems(arrayOf("New folder", "New text file", "Choose storage")) { _, which ->
                         when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
                     }.show()
             }
-        }, LinearLayout.LayoutParams(dp(132), dp(54)))
+        }, LinearLayout.LayoutParams(dp(56), dp(56)))
         page.addView(bottom)
         setContentView(page)
     }
@@ -508,71 +508,67 @@ class MainActivity : Activity() {
     }
 
     private fun explorerRow(iconText: String, name: String, subtitle: String, action: () -> Unit): View {
+        val isFolder = iconText == "folder" || iconText == "parent"
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(11), dp(9), dp(13), dp(9))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(0xFF1A2020.toInt())
-                setStroke(dp(1), 0xFF29312D.toInt())
-            }
+            setPadding(dp(8), dp(7), dp(10), dp(7))
+            setBackgroundColor(bg)
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
         }
         val glyph = when (iconText) {
-            "folder" -> "▰"
+            "folder" -> "▱"
             "parent" -> "↑"
             "apk" -> "APK"
-            "archive" -> "ARC"
+            "archive" -> "ZIP"
             "image" -> "IMG"
-            "audio" -> "♪"
+            "audio" -> "♫"
             "video" -> "VID"
             "pdf" -> "PDF"
-            else -> "FILE"
+            else -> "TXT"
         }
-        val isFolder = iconText == "folder" || iconText == "parent"
         val iconColor = when (iconText) {
             "folder", "parent" -> accent
-            "apk" -> 0xFF73D6A0.toInt()
-            "archive" -> 0xFF9CBAF5.toInt()
-            "image" -> 0xFF7CC9E8.toInt()
-            "audio" -> 0xFFC6A0EF.toInt()
-            "video" -> 0xFFE99A91.toInt()
-            "pdf" -> 0xFFE98585.toInt()
-            else -> 0xFFB5C0BA.toInt()
+            "apk" -> 0xFF83C9A0.toInt()
+            "archive" -> 0xFF9CB6D8.toInt()
+            "image" -> 0xFF82BFD0.toInt()
+            "audio" -> 0xFFB9A0D8.toInt()
+            "video" -> 0xFFD69A8D.toInt()
+            "pdf" -> 0xFFD58C8C.toInt()
+            else -> muted
         }
-        val iconTile = TextView(this).apply {
+        val icon = TextView(this).apply {
             text = glyph
-            textSize = if (glyph.length > 3) 8f else if (glyph.length > 1) 9f else 22f
+            textSize = if (glyph.length > 2) 9f else 21f
             setTextColor(iconColor)
             gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
-                setColor(if (isFolder) 0xFF28352B.toInt() else 0xFF252B2D.toInt())
-                setStroke(dp(1), if (isFolder) 0xFF526D45.toInt() else 0xFF394347.toInt())
-            }
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
-        row.addView(iconTile, LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(icon, LinearLayout.LayoutParams(dp(38), dp(42)))
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), 0, 0, 0)
-            addView(label(name, 14f, white, true))
-            addView(label(subtitle, 10f, muted).apply { setPadding(0, dp(4), 0, 0) })
+            setPadding(dp(8), 0, 0, 0)
+            addView(label(name, 14f, white))
+            addView(label(subtitle, 11f, muted).apply { setPadding(0, dp(3), 0, 0) })
         }
         row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(label(if (isFolder) "OPEN" else "INFO", 9f, accent, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(7).toFloat()
-                setColor(0xFF28352B.toInt())
-            }
-        })
-        return row
+        if (iconText == "apk") {
+            row.addView(label("INSTALL", 9f, accent, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(7), dp(5), dp(7), dp(5))
+            })
+        } else if (isFolder) {
+            row.addView(label("›", 21f, muted).apply { gravity = Gravity.CENTER })
+        }
+        val divider = View(this).apply { setBackgroundColor(0xFF252A2B.toInt()) }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(row, LinearLayout.LayoutParams(-1, dp(62)))
+            addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
+        }
     }
 
     private fun addEmptyState(message: String = "Choose a folder to view files here.") {
@@ -601,7 +597,7 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         AlertDialog.Builder(this)
-            .setTitle(if (isFolder) "New folder" else "Text file baru")
+            .setTitle(if (isFolder) "New folder" else "New text file")
             .setView(input)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Create") { _, _ ->
@@ -617,6 +613,18 @@ class MainActivity : Activity() {
     }
 
     private fun openFile(file: DocumentFile) {
+        if (file.name?.endsWith(".apk", true) == true) {
+            try {
+                val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(file.uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(installIntent)
+            } catch (_: Exception) {
+                toast("No package installer is available on this device")
+            }
+            return
+        }
         val mime = file.type ?: ""
         if (!(mime.startsWith("text/") || file.name?.endsWith(".txt", true) == true ||
                     file.name?.endsWith(".md", true) == true ||
