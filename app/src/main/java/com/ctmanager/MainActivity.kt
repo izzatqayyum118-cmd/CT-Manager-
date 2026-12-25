@@ -106,9 +106,9 @@ class MainActivity : Activity() {
                 AlertDialog.Builder(this@MainActivity)
                     .setItems(arrayOf("Multi-select", "Create  ›", "Settings", "About", "Support CT Manager", "Exit")) { _, which ->
                         when (which) {
-                            0 -> toast("Tekan lama file untuk memilih atau menghapus")
+                            0 -> toast("Long-press a file to select or delete it")
                             1 -> AlertDialog.Builder(this@MainActivity)
-                                .setItems(arrayOf("Folder", "File teks")) { _, item -> createItem(item == 0) }.show()
+                                .setItems(arrayOf("Folder", "Text file")) { _, item -> createItem(item == 0) }.show()
                             2 -> showSettingsScreen()
                             3 -> AlertDialog.Builder(this@MainActivity).setTitle("CT Manager")
                                 .setMessage("CT Manager 0.2.0\\nAndroid file manager")
@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(38), dp(48)))
         page.addView(bar)
         searchBox = EditText(this).apply {
-            hint = "Cari file atau folder"; textSize = 14f; setSingleLine(true)
+            hint = "Search files and folders"; textSize = 14f; setSingleLine(true)
             setTextColor(white); setHintTextColor(muted); setPadding(dp(14), 0, dp(14), 0)
             setBackgroundColor(0xFF303030.toInt()); visibility = View.GONE
             addTextChangedListener(object : TextWatcher {
@@ -133,7 +133,7 @@ class MainActivity : Activity() {
             })
         }
         page.addView(searchBox, LinearLayout.LayoutParams(-1, dp(44)).apply { setMargins(dp(10), dp(8), dp(10), dp(4)) })
-        locationLabel = label("Pilih folder penyimpanan", 11f, muted).apply { setPadding(dp(12), dp(7), dp(12), dp(7)) }
+        locationLabel = label("Select storage folder", 11f, muted).apply { setPadding(dp(12), dp(7), dp(12), dp(7)) }
         page.addView(locationLabel)
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), dp(2), dp(5), dp(8)) }
@@ -147,7 +147,7 @@ class MainActivity : Activity() {
             text = "+"; textSize = 30f; gravity = Gravity.CENTER; setTextColor(bg)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
             setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setItems(arrayOf("Folder baru", "File teks baru", "Pilih folder")) { _, which ->
+                AlertDialog.Builder(this@MainActivity).setItems(arrayOf("New folder", "Text file baru", "Choose folder")) { _, which ->
                     when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
                 }.show()
             }
@@ -211,26 +211,26 @@ class MainActivity : Activity() {
     private fun showSettingsSection(section: String) {
         when (section) {
             "ROOT" -> AlertDialog.Builder(this).setTitle("ROOT")
-                .setMessage("Root access belum tersedia. CT Manager tidak membutuhkan root untuk fitur file dasar.")
+                .setMessage("Root access is unavailable. CT Manager does not require root for basic file operations.")
                 .setPositiveButton("OK", null).show()
             "Plugins" -> AlertDialog.Builder(this).setTitle("Plugins")
                 .setMessage("Shizuku: " + (if (try { Shizuku.pingBinder() } catch (_: Exception) { false }) "Connected" else "Not connected") +
-                    "\\nGunakan menu utama untuk meminta izin Shizuku.")
+                    "\\nUse the main menu to request Shizuku permission.")
                 .setPositiveButton("Shizuku access") { _, _ -> requestShizukuAccess() }
-                .setNegativeButton("Tutup", null).show()
+                .setNegativeButton("Close", null).show()
             "General" -> AlertDialog.Builder(this).setTitle("General")
-                .setItems(arrayOf("Akses semua file", "Dukung CT Manager")) { _, which ->
+                .setItems(arrayOf("All files access", "Support CT Manager")) { _, which ->
                     if (which == 0) requestAllFilesAccess() else showSupportDialog()
                 }.show()
             "Interface" -> AlertDialog.Builder(this).setTitle("Interface")
-                .setMessage("Tema saat ini: Dark\\nGaya CT Manager: dark graphite dan lime.")
+                .setMessage("Current theme: Dark\\nCT Manager style: dark graphite and lime.")
                 .setPositiveButton("OK", null).show()
             "File list" -> AlertDialog.Builder(this).setTitle("File list")
                 .setItems(arrayOf("Tampilkan file tersembunyi", "Urutkan nama A–Z")) { _, which ->
-                    toast(if (which == 0) "Pengaturan file tersembunyi akan ditambahkan" else "Daftar file saat ini diurutkan berdasarkan nama")
+                    toast(if (which == 0) "Hidden-file settings will be added in a future update" else "Files are currently sorted by name")
                 }.show()
             "Compression" -> AlertDialog.Builder(this).setTitle("Compression")
-                .setMessage("Dukungan ZIP/RAR akan ditambahkan pada pembaruan berikutnya.")
+                .setMessage("ZIP/RAR support will be added in a future update.")
                 .setPositiveButton("OK", null).show()
         }
     }
@@ -249,16 +249,16 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(8))
         })
         supportPanel.addView(label(
-            "Kalau CT Manager bermanfaat, dukungan kamu membantu pengembangan fitur dan perbaikan aplikasi.",
+            "If CT Manager is useful to you, your support helps fund new features and app improvements.",
             14f, muted
         ).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
-        supportPanel.addView(label("Donasi PayPal: segera hadir", 13f, 0xFF8FAEFF.toInt(), true).apply {
+        supportPanel.addView(label("PayPal donations: Coming soon", 13f, 0xFF8FAEFF.toInt(), true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(16), 0, 0)
         })
         AlertDialog.Builder(this)
             .setView(supportPanel)
-            .setPositiveButton("Mengerti", null)
+            .setPositiveButton("Got it", null)
             .show()
     }
 
@@ -309,21 +309,21 @@ class MainActivity : Activity() {
     private fun requestShizukuAccess() {
         try {
             if (!Shizuku.pingBinder()) {
-                toast("Jalankan layanan Shizuku terlebih dahulu")
+                toast("Start the Shizuku service first")
                 return
             }
             if (Shizuku.isPreV11()) {
-                toast("Versi Shizuku ini belum didukung")
+                toast("This Shizuku version is not supported")
                 return
             }
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                toast("CT Manager sudah diberi izin Shizuku")
+                toast("CT Manager already has Shizuku permission")
             } else {
                 Shizuku.requestPermission(shizukuRequestCode)
             }
             updateShizukuStatus()
         } catch (_: Exception) {
-            toast("Shizuku belum siap. Periksa layanan Shizuku.")
+            toast("Shizuku is not ready. Check the Shizuku service.")
             updateShizukuStatus()
         }
     }
@@ -332,14 +332,14 @@ class MainActivity : Activity() {
         if (!::shizukuStatus.isInitialized) return
         val status = try {
             when {
-                !Shizuku.pingBinder() -> "Tidak aktif — jalankan Shizuku"
-                Shizuku.isPreV11() -> "Versi lama — perlu Shizuku v11+"
+                !Shizuku.pingBinder() -> "Inactive — start Shizuku"
+                Shizuku.isPreV11() -> "Outdated version — Shizuku v11+ required"
                 Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ->
-                    "Terhubung • izin diberikan (UID ${Shizuku.getUid()})"
-                else -> "Terhubung • izin belum diberikan"
+                    "Connected • permission granted (UID ${Shizuku.getUid()})"
+                else -> "Connected • permission not granted"
             }
         } catch (_: Exception) {
-            "Belum terhubung"
+            "Not connected"
         }
         runOnUiThread { shizukuStatus.text = status }
     }
@@ -386,13 +386,13 @@ class MainActivity : Activity() {
             currentFolder = rootFolder
             refreshFiles()
         } else {
-            addEmptyState("Berikan izin Akses semua file agar isi penyimpanan HP muncul langsung.")
+            addEmptyState("Berikan izin All files access agar isi penyimpanan HP muncul langsung.")
             AlertDialog.Builder(this)
-                .setTitle("Akses penyimpanan")
-                .setMessage("Izinkan CT Manager mengakses file penyimpanan HP. Android/data dan Android/obb tetap punya pembatasan khusus.")
+                .setTitle("Storage access")
+                .setMessage("Allow CT Manager to access your device storage. Android/data and Android/obb remain restricted by Android.")
                 .setNegativeButton("Nanti", null)
-                .setNeutralButton("Pilih folder") { _, _ -> chooseFolder() }
-                .setPositiveButton("Beri akses") { _, _ -> requestAllFilesAccess() }
+                .setNeutralButton("Choose folder") { _, _ -> chooseFolder() }
+                .setPositiveButton("Grant access") { _, _ -> requestAllFilesAccess() }
                 .show()
         }
     }
@@ -411,7 +411,7 @@ class MainActivity : Activity() {
         }
         if (Environment.isExternalStorageManager()) {
             openInternalStorage()
-            toast("Akses penyimpanan aktif")
+            toast("Storage access aktif")
             return
         }
         try {
@@ -449,25 +449,25 @@ class MainActivity : Activity() {
         content.removeAllViews()
         val folder = currentFolder
         if (folder == null) {
-            if (::locationLabel.isInitialized) locationLabel.text = "Pilih folder penyimpanan"
+            if (::locationLabel.isInitialized) locationLabel.text = "Select storage folder"
             if (::pathTitle.isInitialized) { pathTitle.text = "0"; pathSubtitle.text = "/storage/emulated" }
-            addEmptyState("Pilih folder untuk mulai menjelajah.")
+            addEmptyState("Choose folder untuk mulai menjelajah.")
             return
         }
-        val folderName = folder.name ?: "Penyimpanan"
+        val folderName = folder.name ?: "Storage"
         if (::pathTitle.isInitialized) pathTitle.text = folderName
-        if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Folder terpilih"
+        if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Selected folder"
         locationLabel.text = folderName
         val entries = folder.listFiles().filter { file ->
             searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
         }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
         if (folder.uri != rootFolder?.uri && searchQuery.isBlank()) {
-            content.addView(explorerRow("parent", "..", "Folder induk") {
+            content.addView(explorerRow("parent", "..", "Parent folder") {
                 currentFolder = folder.parentFile ?: rootFolder; refreshFiles()
             })
         }
         if (entries.isEmpty()) {
-            if (content.childCount == 0) addEmptyState("Folder ini kosong.")
+            if (content.childCount == 0) addEmptyState("This folder is empty.")
             return
         }
         entries.forEach { file ->
@@ -541,7 +541,7 @@ class MainActivity : Activity() {
         return row
     }
 
-    private fun addEmptyState(message: String = "Pilih folder untuk melihat file di sini.") {
+    private fun addEmptyState(message: String = "Choose folder untuk melihat file di sini.") {
         content.removeAllViews()
         val empty = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -559,26 +559,26 @@ class MainActivity : Activity() {
 
     private fun createItem(isFolder: Boolean) {
         val parent = currentFolder ?: run {
-            toast("Pilih folder dulu")
+            toast("Choose folder dulu")
             return
         }
         val input = EditText(this).apply {
-            hint = if (isFolder) "Nama folder" else "nama.txt"
+            hint = if (isFolder) "Folder name" else "filename.txt"
             setSingleLine(true)
         }
         AlertDialog.Builder(this)
-            .setTitle(if (isFolder) "Folder baru" else "File teks baru")
+            .setTitle(if (isFolder) "New folder" else "Text file baru")
             .setView(input)
-            .setNegativeButton("Batal", null)
-            .setPositiveButton("Buat") { _, _ ->
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Create") { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isBlank() || name.contains("/")) {
-                    toast("Nama tidak valid")
+                    toast("Invalid name")
                     return@setPositiveButton
                 }
                 val created = if (isFolder) parent.createDirectory(name)
                     else parent.createFile("text/plain", name)
-                if (created == null) toast("Gagal membuat item") else refreshFiles()
+                if (created == null) toast("Failed to create item") else refreshFiles()
             }.show()
     }
 
@@ -606,37 +606,37 @@ class MainActivity : Activity() {
             AlertDialog.Builder(this)
                 .setTitle(file.name ?: "Editor")
                 .setView(editor)
-                .setNegativeButton("Tutup", null)
+                .setNegativeButton("Close", null)
                 .setPositiveButton("Simpan") { _, _ ->
                     try {
                         contentResolver.openOutputStream(file.uri, "wt")?.use {
                             it.write(editor.text.toString().toByteArray(Charsets.UTF_8))
                         }
-                        toast("File disimpan")
+                        toast("File saved")
                     } catch (_: Exception) {
-                        toast("Gagal menyimpan file")
+                        toast("Failed to save file")
                     }
                 }.show()
         } catch (_: Exception) {
-            toast("Tidak bisa membuka file")
+            toast("Unable to open file")
         }
     }
 
     private fun showInfo(file: DocumentFile) {
         AlertDialog.Builder(this)
             .setTitle(file.name ?: "Info file")
-            .setMessage("Tipe: ${file.type ?: "Tidak diketahui"}\nUkuran: ${file.length()} bytes\nLokasi: ${file.uri}")
+            .setMessage("Type: ${file.type ?: "Unknown"}\nSize: ${file.length()} bytes\nLocation: ${file.uri}")
             .setPositiveButton("OK", null)
             .show()
     }
 
     private fun confirmDelete(file: DocumentFile) {
         AlertDialog.Builder(this)
-            .setTitle("Hapus item?")
-            .setMessage("Hapus ${file.name}?")
-            .setNegativeButton("Batal", null)
-            .setPositiveButton("Hapus") { _, _ ->
-                if (file.delete()) refreshFiles() else toast("Tidak bisa menghapus item")
+            .setTitle("Delete item?")
+            .setMessage("Delete ${file.name}?")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ ->
+                if (file.delete()) refreshFiles() else toast("Unable to delete item")
             }.show()
     }
 
