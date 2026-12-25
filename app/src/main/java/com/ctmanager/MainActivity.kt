@@ -499,13 +499,23 @@ class MainActivity : Activity() {
                 return emptyList()
             }
             val path = folder.uri.path ?: return emptyList()
-            val process = Shizuku.newProcess(
+            // Shizuku 13.x keeps newProcess private; invoke the supported
+            // legacy bridge reflectively while UserService migration is pending.
+            val newProcessMethod = Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java
+            ).apply { isAccessible = true }
+            val process = newProcessMethod.invoke(
+                null,
                 arrayOf("sh", "-c", "ls -1Ap " + shellQuote(path)),
                 null,
                 null
-            )
+            ) as Process
             val output = process.inputStream.bufferedReader().use { it.readText() }
             val exitCode = process.waitFor()
+            process.destroy()
             if (exitCode != 0) {
                 toast("This folder is not accessible with the current Shizuku session")
                 emptyList()
