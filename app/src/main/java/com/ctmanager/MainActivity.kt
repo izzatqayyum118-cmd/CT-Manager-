@@ -52,7 +52,7 @@ class MainActivity : Activity() {
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == shizukuRequestCode) {
             updateShizukuStatus()
-            toast(if (grantResult == PackageManager.PERMISSION_GRANTED) "Izin Shizuku diberikan" else "Izin Shizuku ditolak")
+            toast(if (grantResult == PackageManager.PERMISSION_GRANTED) "Shizuku permission granted" else "Shizuku permission denied")
         }
     }
     private val shizukuBinderListener = Shizuku.OnBinderReceivedListener { updateShizukuStatus() }
@@ -449,7 +449,7 @@ class MainActivity : Activity() {
         }
         if (Environment.isExternalStorageManager()) {
             openInternalStorage()
-            toast("Storage access aktif")
+            toast("Storage access enabled")
             return
         }
         try {
@@ -487,53 +487,9 @@ class MainActivity : Activity() {
         return path.contains("/android/data") || path.contains("/android/obb")
     }
 
-    private fun shellQuote(value: String): String =
-        "'" + value.replace("'", "'\\''") + "'"
-
-    private fun listProtectedFolder(folder: DocumentFile): List<DocumentFile>? {
-        if (!isProtectedAndroidFolder(folder)) return null
-        return try {
-            if (!Shizuku.pingBinder() ||
-                Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                toast("Enable Shizuku access to browse this folder")
-                return emptyList()
-            }
-            val path = folder.uri.path ?: return emptyList()
-            // Shizuku 13.x keeps newProcess private; invoke the supported
-            // legacy bridge reflectively while UserService migration is pending.
-            val newProcessMethod = Shizuku::class.java.getDeclaredMethod(
-                "newProcess",
-                Array<String>::class.java,
-                Array<String>::class.java,
-                String::class.java
-            ).apply { isAccessible = true }
-            val process = newProcessMethod.invoke(
-                null,
-                arrayOf("sh", "-c", "ls -1Ap " + shellQuote(path)),
-                null,
-                null
-            ) as Process
-            val output = process.inputStream.bufferedReader().use { it.readText() }
-            val exitCode = process.waitFor()
-            process.destroy()
-            if (exitCode != 0) {
-                toast("This folder is not accessible with the current Shizuku session")
-                emptyList()
-            } else {
-                output.lineSequence()
-                    .filter { it.isNotBlank() && it != "./" && it != "../" }
-                    .map { entry ->
-                        val isDirectory = entry.endsWith("/")
-                        val name = if (isDirectory) entry.dropLast(1) else entry
-                        DocumentFile.fromFile(File(path, name))
-                    }
-                    .toList()
-                    .sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
-            }
-        } catch (_: Exception) {
-            toast("Unable to read this folder. Check Shizuku access.")
-            emptyList()
-        }
+    private fun isProtectedAndroidFolder(folder: DocumentFile): Boolean {
+        val path = (folder.uri.path ?: "").lowercase()
+        return path.contains("/android/data") || path.contains("/android/obb")
     }
 
     private fun refreshFiles() {
@@ -549,8 +505,8 @@ class MainActivity : Activity() {
         val folderName = folder.name ?: "Storage"
         if (::pathTitle.isInitialized) pathTitle.text = folderName
         if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Selected folder"
-        val protectedEntries = listProtectedFolder(folder)
-        val entries = (protectedEntries ?: folder.listFiles().toList()).filter { file ->
+        val protectedPath = isProtectedAndroidFolder(folder)
+        val entries = folder.listFiles().toList().filter { file ->
             searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
         }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
         val folderCount = entries.count { it.isDirectory }
@@ -562,7 +518,12 @@ class MainActivity : Activity() {
             })
         }
         if (entries.isEmpty()) {
-            if (content.childCount == 0) addEmptyState("This folder is empty.")
+            if (content.childCount == 0) {
+                addEmptyState(
+                    if (protectedPath) "Android restricts direct access to this folder on this device."
+                    else "This folder is empty."
+                )
+            }
             return
         }
         entries.forEach { file ->
