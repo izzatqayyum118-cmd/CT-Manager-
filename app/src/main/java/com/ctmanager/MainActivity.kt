@@ -104,13 +104,17 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setItems(arrayOf("Akses semua file", "Pilih folder", "Shizuku access", "Dukung CT Manager", "Tentang CT Manager")) { _, which ->
+                    .setItems(arrayOf("Multi-select", "Create  ›", "Settings", "About", "Support CT Manager", "Exit")) { _, which ->
                         when (which) {
-                            0 -> requestAllFilesAccess()
-                            1 -> chooseFolder()
-                            2 -> requestShizukuAccess()
-                            3 -> showSupportDialog()
-                            4 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android").setPositiveButton("OK", null).show()
+                            0 -> toast("Tekan lama file untuk memilih atau menghapus")
+                            1 -> AlertDialog.Builder(this@MainActivity)
+                                .setItems(arrayOf("Folder", "File teks")) { _, item -> createItem(item == 0) }.show()
+                            2 -> showSettingsScreen()
+                            3 -> AlertDialog.Builder(this@MainActivity).setTitle("CT Manager")
+                                .setMessage("CT Manager 0.2.0\\nAndroid file manager")
+                                .setPositiveButton("OK", null).show()
+                            4 -> showSupportDialog()
+                            5 -> finish()
                         }
                     }.show()
             }
@@ -150,6 +154,85 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(58), dp(58)))
         page.addView(bottom)
         setContentView(page)
+    }
+
+    private fun showSettingsScreen() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF1B1B1B.toInt())
+        }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            setBackgroundColor(0xFF293247.toInt())
+        }
+        bar.addView(label("‹", 34f, white, true).apply {
+            gravity = Gravity.CENTER
+            setOnClickListener { buildScreen(); refreshFiles() }
+        }, LinearLayout.LayoutParams(dp(46), dp(52)))
+        bar.addView(label("Settings", 21f, white, true))
+        page.addView(bar)
+        val scroll = ScrollView(this)
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        val sections = arrayOf("General", "Interface", "File list", "Compression", "ROOT", "Plugins")
+        val descriptions = arrayOf(
+            "Language, theme and app behavior",
+            "Appearance, colors and layout",
+            "Sorting, hidden files and selection",
+            "Archive formats and extraction",
+            "Root access and privileged operations",
+            "Shizuku and extension support"
+        )
+        sections.forEachIndexed { index, name ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(24), dp(17), dp(18), dp(17))
+                isClickable = true
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                addView(label(name, 16f, white))
+                addView(label(descriptions[index], 11f, muted).apply {
+                    setPadding(0, dp(4), 0, 0)
+                    visibility = View.GONE
+                })
+                setOnClickListener { showSettingsSection(name) }
+            }
+            list.addView(item, LinearLayout.LayoutParams(-1, dp(66)))
+        }
+        scroll.addView(list)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(page)
+    }
+
+    private fun showSettingsSection(section: String) {
+        when (section) {
+            "ROOT" -> AlertDialog.Builder(this).setTitle("ROOT")
+                .setMessage("Root access belum tersedia. CT Manager tidak membutuhkan root untuk fitur file dasar.")
+                .setPositiveButton("OK", null).show()
+            "Plugins" -> AlertDialog.Builder(this).setTitle("Plugins")
+                .setMessage("Shizuku: " + (if (try { Shizuku.pingBinder() } catch (_: Exception) { false }) "Connected" else "Not connected") +
+                    "\\nGunakan menu utama untuk meminta izin Shizuku.")
+                .setPositiveButton("Shizuku access") { _, _ -> requestShizukuAccess() }
+                .setNegativeButton("Tutup", null).show()
+            "General" -> AlertDialog.Builder(this).setTitle("General")
+                .setItems(arrayOf("Akses semua file", "Dukung CT Manager")) { _, which ->
+                    if (which == 0) requestAllFilesAccess() else showSupportDialog()
+                }.show()
+            "Interface" -> AlertDialog.Builder(this).setTitle("Interface")
+                .setMessage("Tema saat ini: Dark\\nTampilan file manager bergaya ZArchiver.")
+                .setPositiveButton("OK", null).show()
+            "File list" -> AlertDialog.Builder(this).setTitle("File list")
+                .setItems(arrayOf("Tampilkan file tersembunyi", "Urutkan nama A–Z")) { _, which ->
+                    toast(if (which == 0) "Pengaturan file tersembunyi akan ditambahkan" else "Daftar file saat ini diurutkan berdasarkan nama")
+                }.show()
+            "Compression" -> AlertDialog.Builder(this).setTitle("Compression")
+                .setMessage("Dukungan ZIP/RAR akan ditambahkan pada pembaruan berikutnya.")
+                .setPositiveButton("OK", null).show()
+        }
     }
 
     private fun showSupportDialog() {
