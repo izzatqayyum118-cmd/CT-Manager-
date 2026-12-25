@@ -30,8 +30,12 @@ import java.io.InputStreamReader
 
 class MainActivity : Activity() {
     companion object {
-        init { System.loadLibrary("ctnative") }
+        init {
+            System.loadLibrary("ctnative")
+            System.loadLibrary("ct_rust")
+        }
         @JvmStatic external fun nativeFileLabel(name: String): String
+        @JvmStatic external fun rustFileCategory(name: String): String
     }
     private val pickFolderRequest = 4101
     private var currentFolder: DocumentFile? = null
@@ -491,16 +495,10 @@ class MainActivity : Activity() {
                 if (bytes >= 1048576) String.format("%.1f MB", bytes / 1048576.0)
                 else if (bytes >= 1024) String.format("%.1f KB", bytes / 1024.0) else "$bytes B"
             }
-            val ext = file.name?.substringAfterLast('.', "")?.lowercase()
-            val icon = if (file.isDirectory) "folder" else when (ext) {
-                "apk" -> "apk"
-                "zip", "rar", "7z", "tar", "gz" -> "archive"
-                "jpg", "jpeg", "png", "gif", "webp" -> "image"
-                "mp3", "wav", "m4a", "ogg", "flac" -> "audio"
-                "mp4", "mkv", "mov", "webm" -> "video"
-                "pdf" -> "pdf"
-                "txt", "md", "json", "xml", "html", "htm", "css", "js", "kt", "java", "cpp", "h", "py", "log" -> "text"
-                else -> "file"
+            val icon = if (file.isDirectory) "folder" else try {
+                rustFileCategory(file.name ?: "")
+            } catch (_: UnsatisfiedLinkError) {
+                "file"
             }
             content.addView(explorerRow(icon, file.name ?: "Unnamed file", subtitle) {
                 if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
