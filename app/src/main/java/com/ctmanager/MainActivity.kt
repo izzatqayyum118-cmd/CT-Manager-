@@ -373,9 +373,28 @@ class MainActivity : Activity() {
             return
         }
         locationLabel.text = folder.name ?: "Folder dipilih"
-        val entries = folder.listFiles().sortedWith(
-            compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" }
-        )
+        val allEntries = folder.listFiles()
+        val entries = allEntries.filter { file ->
+            val name = (file.name ?: "").lowercase()
+            val queryMatches = searchQuery.isBlank() || name.contains(searchQuery)
+            val ext = name.substringAfterLast('.', "")
+            val categoryMatches = when (categoryFilter) {
+                "" -> true
+                "image" -> ext in setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "svg")
+                "video" -> ext in setOf("mp4", "mkv", "mov", "webm", "3gp", "avi")
+                "document" -> ext in setOf("pdf", "doc", "docx", "txt", "rtf", "odt", "xls", "xlsx", "ppt", "pptx", "md", "json")
+                "audio" -> ext in setOf("mp3", "wav", "ogg", "m4a", "flac", "aac", "opus")
+                "apk" -> ext == "apk"
+                "zip" -> ext in setOf("zip", "7z", "rar", "tar", "gz")
+                else -> true
+            }
+            queryMatches && categoryMatches
+        }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
+        if (categoryFilter.isNotBlank()) {
+            locationLabel.text = "${folder.name ?: "Folder"}  •  ${categoryFilter.uppercase()}"
+        } else {
+            locationLabel.text = folder.name ?: "Folder dipilih"
+        }
         if (entries.isEmpty()) {
             addEmptyState("Folder ini masih kosong.")
             return
