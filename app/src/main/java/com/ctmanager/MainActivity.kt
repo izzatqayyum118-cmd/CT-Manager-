@@ -695,39 +695,39 @@ class MainActivity : Activity() {
             return
         }
 
-        val apkUri = file.uri
-        val mimeType = "application/vnd.android.package-archive"
-        val readFlag = Intent.FLAG_GRANT_READ_URI_PERMISSION
-        val intents = listOf(
-            Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+        try {
+            // FileProvider only serves app-owned paths. Copy the selected APK into
+            // the configured cache subdirectory so both file:// and SAF sources work.
+            val apkCacheDir = File(cacheDir, "apk").apply { if (!exists()) mkdirs() }
+            val safeName = (file.name ?: "package.apk").replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val cachedApk = File(apkCacheDir, "${System.currentTimeMillis()}_$safeName")
+            contentResolver.openInputStream(file.uri)?.use { input ->
+                cachedApk.outputStream().use { output -> input.copyTo(output) }
+            } ?: throw java.io.IOException("Unable to read selected APK")
+
+            val apkUri = androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                cachedApk
+            )
+            val mimeType = "application/vnd.android.package-archive"
+            val readFlag = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
                 setDataAndType(apkUri, mimeType)
                 addFlags(readFlag)
                 clipData = android.content.ClipData.newUri(contentResolver, "CT Manager APK", apkUri)
                 putExtra(Intent.EXTRA_RETURN_RESULT, true)
-            },
-            Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(apkUri, mimeType)
-                addFlags(readFlag)
-                clipData = android.content.ClipData.newUri(contentResolver, "CT Manager APK", apkUri)
             }
-        )
-
-        var lastError: Exception? = null
-        for (installIntent in intents) {
-            try {
-                startActivity(installIntent)
-                return
-            } catch (error: Exception) {
-                lastError = error
+            startActivity(installIntent)
+        } catch (error: Exception) {
+            val message = when (error) {
+                is SecurityException -> "Android denied access to this APK. Check CT Manager's install permission."
+                is android.content.ActivityNotFoundException -> "No Android package installer is available. Check that the system Package Installer is enabled."
+                is java.io.IOException -> "Unable to read or prepare this APK file."
+                else -> "Could not open Android's APK installer: ${error.javaClass.simpleName}"
             }
+            toast(message)
         }
-
-        val message = when (lastError) {
-            is SecurityException -> "Android denied access to this APK. Try choosing the APK again from its folder."
-            is android.content.ActivityNotFoundException -> "No Android package installer is available. Check that the system Package Installer is enabled."
-            else -> "Could not open Android's APK installer: ${lastError?.javaClass?.simpleName ?: "unknown error"}"
-        }
-        toast(message)
     }
 
     private fun openFile(file: DocumentFile) {
