@@ -564,6 +564,9 @@ class MainActivity : Activity() {
             "video" -> "▶"
             "pdf" -> "P"
             "text" -> "T"
+            "document" -> "D"
+            "spreadsheet" -> "▦"
+            "presentation" -> "▤"
             else -> "•"
         }
         val iconColor = when (iconText) {
@@ -575,6 +578,9 @@ class MainActivity : Activity() {
             "video" -> 0xFFD69A8D.toInt()
             "pdf" -> 0xFFD58C8C.toInt()
             "text" -> 0xFFB6C5A8.toInt()
+            "document" -> 0xFFB5A5D8.toInt()
+            "spreadsheet" -> 0xFF8FBF9A.toInt()
+            "presentation" -> 0xFFD8B27C.toInt()
             else -> muted
         }
         val icon = FileTypeIcon(this, iconText, iconColor)
@@ -660,6 +666,22 @@ class MainActivity : Activity() {
                         moveTo(w*.45f,h*.43f); lineTo(w*.62f,h*.52f); lineTo(w*.45f,h*.62f); close()
                     }
                     canvas.drawPath(p,paint)
+                }
+                "document" -> {
+                    canvas.drawLine(w*.39f,h*.45f,w*.62f,h*.45f,paint)
+                    canvas.drawLine(w*.39f,h*.55f,w*.62f,h*.55f,paint)
+                    canvas.drawLine(w*.39f,h*.65f,w*.58f,h*.65f,paint)
+                }
+                "spreadsheet" -> {
+                    canvas.drawRect(w*.37f,h*.37f,w*.64f,h*.68f,paint)
+                    canvas.drawLine(w*.37f,h*.48f,w*.64f,h*.48f,paint)
+                    canvas.drawLine(w*.37f,h*.58f,w*.64f,h*.58f,paint)
+                    canvas.drawLine(w*.50f,h*.37f,w*.50f,h*.68f,paint)
+                }
+                "presentation" -> {
+                    canvas.drawRect(w*.36f,h*.38f,w*.65f,h*.61f,paint)
+                    canvas.drawLine(w*.50f,h*.61f,w*.50f,h*.72f,paint)
+                    canvas.drawLine(w*.43f,h*.72f,w*.57f,h*.72f,paint)
                 }
                 "folder", "parent" -> {
                     paint.style=android.graphics.Paint.Style.FILL
