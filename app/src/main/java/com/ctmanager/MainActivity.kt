@@ -386,7 +386,7 @@ class MainActivity : Activity() {
             currentFolder = rootFolder
             refreshFiles()
         } else {
-            addEmptyState("Berikan izin All files access agar isi penyimpanan HP muncul langsung.")
+            addEmptyState("Grant All files access to browse your device storage.")
             AlertDialog.Builder(this)
                 .setTitle("Storage access")
                 .setMessage("Allow CT Manager to access your device storage. Android/data and Android/obb remain restricted by Android.")
@@ -559,7 +559,7 @@ class MainActivity : Activity() {
 
     private fun createItem(isFolder: Boolean) {
         val parent = currentFolder ?: run {
-            toast("Choose folder dulu")
+            toast("Choose a folder first")
             return
         }
         val input = EditText(this).apply {
