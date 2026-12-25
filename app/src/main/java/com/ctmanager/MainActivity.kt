@@ -147,7 +147,7 @@ class MainActivity : Activity() {
             text = "+"; textSize = 30f; gravity = Gravity.CENTER; setTextColor(bg)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
             setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setItems(arrayOf("New folder", "Text file baru", "Choose folder")) { _, which ->
+                AlertDialog.Builder(this@MainActivity).setItems(arrayOf("New folder", "Text file", "Choose folder")) { _, which ->
                     when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
                 }.show()
             }
@@ -178,14 +178,21 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(8))
         }
-        val sections = arrayOf("General", "Interface", "File list", "Compression", "ROOT", "Plugins")
+        val sections = arrayOf(
+            "Personalization",
+            "Storage Control",
+            "Explorer Behavior",
+            "Archive Lab",
+            "System Bridge",
+            "About CT Manager"
+        )
         val descriptions = arrayOf(
-            "Language, theme and app behavior",
-            "Appearance, colors and layout",
-            "Sorting, hidden files and selection",
-            "Archive formats and extraction",
-            "Root access and privileged operations",
-            "Shizuku and extension support"
+            "Make CT Manager feel like your own",
+            "Manage storage permissions and access",
+            "Control how files appear in the explorer",
+            "Archive tools and format support",
+            "Connect Android system services",
+            "App information and ways to support the project"
         )
         sections.forEachIndexed { index, name ->
             val item = LinearLayout(this).apply {
@@ -210,28 +217,29 @@ class MainActivity : Activity() {
 
     private fun showSettingsSection(section: String) {
         when (section) {
-            "ROOT" -> AlertDialog.Builder(this).setTitle("ROOT")
-                .setMessage("Root access is unavailable. CT Manager does not require root for basic file operations.")
+            "Personalization" -> AlertDialog.Builder(this).setTitle("Personalization")
+                .setMessage("CT Manager currently uses its signature dark graphite and lime theme. More appearance controls are planned.")
                 .setPositiveButton("OK", null).show()
-            "Plugins" -> AlertDialog.Builder(this).setTitle("Plugins")
+            "Storage Control" -> AlertDialog.Builder(this).setTitle("Storage Control")
+                .setItems(arrayOf("Manage all-files access", "Choose a storage folder")) { _, which ->
+                    if (which == 0) requestAllFilesAccess() else chooseFolder()
+                }.show()
+            "Explorer Behavior" -> AlertDialog.Builder(this).setTitle("Explorer Behavior")
+                .setItems(arrayOf("Hidden-file visibility", "Sort by name (A–Z)")) { _, which ->
+                    toast(if (which == 0) "Hidden-file controls are planned for a future update" else "The explorer currently sorts folders first, then by name")
+                }.show()
+            "Archive Lab" -> AlertDialog.Builder(this).setTitle("Archive Lab")
+                .setMessage("Archive creation and extraction are planned for a future CT Manager update.")
+                .setPositiveButton("OK", null).show()
+            "System Bridge" -> AlertDialog.Builder(this).setTitle("System Bridge")
                 .setMessage("Shizuku: " + (if (try { Shizuku.pingBinder() } catch (_: Exception) { false }) "Connected" else "Not connected") +
-                    "\\nUse the main menu to request Shizuku permission.")
-                .setPositiveButton("Shizuku access") { _, _ -> requestShizukuAccess() }
+                    "\n\nRoot access is not enabled. Basic file browsing does not require root.")
+                .setPositiveButton("Request Shizuku access") { _, _ -> requestShizukuAccess() }
                 .setNegativeButton("Close", null).show()
-            "General" -> AlertDialog.Builder(this).setTitle("General")
-                .setItems(arrayOf("All files access", "Support CT Manager")) { _, which ->
-                    if (which == 0) requestAllFilesAccess() else showSupportDialog()
-                }.show()
-            "Interface" -> AlertDialog.Builder(this).setTitle("Interface")
-                .setMessage("Current theme: Dark\\nCT Manager style: dark graphite and lime.")
-                .setPositiveButton("OK", null).show()
-            "File list" -> AlertDialog.Builder(this).setTitle("File list")
-                .setItems(arrayOf("Tampilkan file tersembunyi", "Urutkan nama A–Z")) { _, which ->
-                    toast(if (which == 0) "Hidden-file settings will be added in a future update" else "Files are currently sorted by name")
-                }.show()
-            "Compression" -> AlertDialog.Builder(this).setTitle("Compression")
-                .setMessage("ZIP/RAR support will be added in a future update.")
-                .setPositiveButton("OK", null).show()
+            "About CT Manager" -> AlertDialog.Builder(this).setTitle("CT Manager")
+                .setMessage("CT Manager 0.2.0\nAn independent Android file manager.\n\nThank you for trying CT Manager.")
+                .setNeutralButton("Support the project") { _, _ -> showSupportDialog() }
+                .setPositiveButton("Done", null).show()
         }
     }
 
@@ -390,7 +398,7 @@ class MainActivity : Activity() {
             AlertDialog.Builder(this)
                 .setTitle("Storage access")
                 .setMessage("Allow CT Manager to access your device storage. Android/data and Android/obb remain restricted by Android.")
-                .setNegativeButton("Nanti", null)
+                .setNegativeButton("Not now", null)
                 .setNeutralButton("Choose folder") { _, _ -> chooseFolder() }
                 .setPositiveButton("Grant access") { _, _ -> requestAllFilesAccess() }
                 .show()
@@ -451,7 +459,7 @@ class MainActivity : Activity() {
         if (folder == null) {
             if (::locationLabel.isInitialized) locationLabel.text = "Select storage folder"
             if (::pathTitle.isInitialized) { pathTitle.text = "0"; pathSubtitle.text = "/storage/emulated" }
-            addEmptyState("Choose folder untuk mulai menjelajah.")
+            addEmptyState("Choose a folder to start browsing.")
             return
         }
         val folderName = folder.name ?: "Storage"
@@ -487,7 +495,7 @@ class MainActivity : Activity() {
                 "pdf" -> "pdf"
                 else -> "file"
             }
-            content.addView(explorerRow(icon, file.name ?: "Tanpa nama", subtitle) {
+            content.addView(explorerRow(icon, file.name ?: "Unnamed file", subtitle) {
                 if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
             }.apply { setOnLongClickListener { confirmDelete(file); true } })
         }
@@ -541,7 +549,7 @@ class MainActivity : Activity() {
         return row
     }
 
-    private fun addEmptyState(message: String = "Choose folder untuk melihat file di sini.") {
+    private fun addEmptyState(message: String = "Choose a folder to view files here.") {
         content.removeAllViews()
         val empty = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -607,7 +615,7 @@ class MainActivity : Activity() {
                 .setTitle(file.name ?: "Editor")
                 .setView(editor)
                 .setNegativeButton("Close", null)
-                .setPositiveButton("Simpan") { _, _ ->
+                .setPositiveButton("Save") { _, _ ->
                     try {
                         contentResolver.openOutputStream(file.uri, "wt")?.use {
                             it.write(editor.text.toString().toByteArray(Charsets.UTF_8))
