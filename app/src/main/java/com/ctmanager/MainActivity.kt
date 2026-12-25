@@ -499,6 +499,7 @@ class MainActivity : Activity() {
                 "mp3", "wav", "m4a", "ogg", "flac" -> "audio"
                 "mp4", "mkv", "mov", "webm" -> "video"
                 "pdf" -> "pdf"
+                "txt", "md", "json", "xml", "html", "htm", "css", "js", "kt", "java", "cpp", "h", "py", "log" -> "text"
                 else -> "file"
             }
             content.addView(explorerRow(icon, file.name ?: "Unnamed file", subtitle) {
@@ -521,13 +522,14 @@ class MainActivity : Activity() {
         val glyph = when (iconText) {
             "folder" -> "▱"
             "parent" -> "↑"
-            "apk" -> "APK"
-            "archive" -> "ZIP"
-            "image" -> "IMG"
+            "apk" -> "A"
+            "archive" -> "Z"
+            "image" -> "▧"
             "audio" -> "♫"
-            "video" -> "VID"
-            "pdf" -> "PDF"
-            else -> "TXT"
+            "video" -> "▶"
+            "pdf" -> "P"
+            "text" -> "T"
+            else -> "•"
         }
         val iconColor = when (iconText) {
             "folder", "parent" -> accent
@@ -537,15 +539,10 @@ class MainActivity : Activity() {
             "audio" -> 0xFFB9A0D8.toInt()
             "video" -> 0xFFD69A8D.toInt()
             "pdf" -> 0xFFD58C8C.toInt()
+            "text" -> 0xFFB6C5A8.toInt()
             else -> muted
         }
-        val icon = TextView(this).apply {
-            text = glyph
-            textSize = if (glyph.length > 2) 9f else 21f
-            setTextColor(iconColor)
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
+        val icon = FileTypeIcon(this, iconText, iconColor)
         row.addView(icon, LinearLayout.LayoutParams(dp(38), dp(42)))
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -568,6 +565,78 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(row, LinearLayout.LayoutParams(-1, dp(62)))
             addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+    }
+
+    private inner class FileTypeIcon(
+        context: android.content.Context,
+        private val kind: String,
+        private val tint: Int
+    ) : View(context) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = dp(1.8).toFloat()
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+            color = tint
+        }
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val left = w * 0.29f
+            val top = h * 0.16f
+            val right = w * 0.72f
+            val bottom = h * 0.84f
+            val fold = w * 0.13f
+            val path = android.graphics.Path().apply {
+                moveTo(left, top)
+                lineTo(right - fold, top)
+                lineTo(right, top + fold)
+                lineTo(right, bottom)
+                lineTo(left, bottom)
+                close()
+                moveTo(right - fold, top)
+                lineTo(right - fold, top + fold)
+                lineTo(right, top + fold)
+            }
+            canvas.drawPath(path, paint)
+            when (kind) {
+                "archive" -> {
+                    canvas.drawLine(w*.50f,h*.34f,w*.50f,h*.68f,paint)
+                    canvas.drawLine(w*.46f,h*.43f,w*.54f,h*.43f,paint)
+                    canvas.drawLine(w*.46f,h*.53f,w*.54f,h*.53f,paint)
+                }
+                "image" -> {
+                    canvas.drawCircle(w*.44f,h*.42f,w*.035f,paint)
+                    val p=android.graphics.Path().apply {
+                        moveTo(w*.34f,h*.69f); lineTo(w*.46f,h*.55f); lineTo(w*.54f,h*.64f); lineTo(w*.62f,h*.52f); lineTo(w*.68f,h*.60f)
+                    }
+                    canvas.drawPath(p,paint)
+                }
+                "audio" -> {
+                    canvas.drawLine(w*.54f,h*.35f,w*.54f,h*.65f,paint)
+                    canvas.drawLine(w*.54f,h*.35f,w*.66f,h*.32f,paint)
+                    canvas.drawCircle(w*.47f,h*.67f,w*.055f,paint)
+                    canvas.drawCircle(w*.61f,h*.63f,w*.055f,paint)
+                }
+                "video" -> {
+                    val p=android.graphics.Path().apply {
+                        moveTo(w*.45f,h*.43f); lineTo(w*.62f,h*.52f); lineTo(w*.45f,h*.62f); close()
+                    }
+                    canvas.drawPath(p,paint)
+                }
+                "folder", "parent" -> {
+                    paint.style=android.graphics.Paint.Style.FILL
+                    canvas.drawRoundRect(w*.22f,h*.38f,w*.78f,h*.68f,dp(4).toFloat(),dp(4).toFloat(),paint)
+                    paint.style=android.graphics.Paint.Style.STROKE
+                }
+                else -> {
+                    canvas.drawLine(w*.40f,h*.48f,w*.61f,h*.48f,paint)
+                    canvas.drawLine(w*.40f,h*.58f,w*.61f,h*.58f,paint)
+                    if (kind == "pdf") canvas.drawLine(w*.40f,h*.68f,w*.56f,h*.68f,paint)
+                }
+            }
         }
     }
 
@@ -612,17 +681,38 @@ class MainActivity : Activity() {
             }.show()
     }
 
+    private fun installApk(file: DocumentFile) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(this)
+                .setTitle("Allow app installation")
+                .setMessage("Allow CT Manager to request APK installations in Android settings. Android will still ask you to confirm each installation.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Open settings") { _, _ ->
+                    try {
+                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) {
+                        toast("Open Android Settings and allow installs from CT Manager")
+                    }
+                }.show()
+            return
+        }
+        try {
+            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                setDataAndType(file.uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                putExtra(Intent.EXTRA_RETURN_RESULT, true)
+            }
+            startActivity(installIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast("Android package installer could not be opened. Check that your device's system installer is enabled.")
+        } catch (_: Exception) {
+            toast("Unable to start APK installation")
+        }
+    }
+
     private fun openFile(file: DocumentFile) {
         if (file.name?.endsWith(".apk", true) == true) {
-            try {
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(file.uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(installIntent)
-            } catch (_: Exception) {
-                toast("No package installer is available on this device")
-            }
+            installApk(file)
             return
         }
         val mime = file.type ?: ""
