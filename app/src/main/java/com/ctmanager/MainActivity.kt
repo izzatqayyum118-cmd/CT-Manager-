@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
@@ -33,6 +34,9 @@ class MainActivity : Activity() {
     private var rootFolder: DocumentFile? = null
     private lateinit var content: LinearLayout
     private lateinit var locationLabel: TextView
+    private lateinit var pathTitle: TextView
+    private lateinit var pathSubtitle: TextView
+    private lateinit var searchBox: EditText
     private lateinit var shizukuStatus: TextView
     private var searchQuery = ""
     private var categoryFilter = ""
@@ -72,160 +76,73 @@ class MainActivity : Activity() {
         }
 
     private fun buildScreen() {
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(8))
-            setBackgroundColor(0xFF000000.toInt())
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF171717.toInt()) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(7), dp(8), dp(7)); setBackgroundColor(0xFF293247.toInt())
         }
-
-        val top = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            orientation = LinearLayout.HORIZONTAL
-        }
-        top.addView(label("Browse", 32f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(label("⋮", 27f, white).apply {
+        bar.addView(label("‹", 34f, white, true).apply {
+            gravity = Gravity.CENTER; setOnClickListener { onBackPressed() }
+        }, LinearLayout.LayoutParams(dp(40), dp(52)))
+        val path = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        pathTitle = label("0", 20f, white, true)
+        pathSubtitle = label("/storage/emulated", 14f, 0xFFD6DCE8.toInt())
+        path.addView(pathTitle); path.addView(pathSubtitle)
+        bar.addView(path, LinearLayout.LayoutParams(0, -2, 1f))
+        bar.addView(label("⌕", 28f, white).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(12), 0, dp(4), 0)
+            setOnClickListener {
+                searchBox.visibility = if (searchBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                if (searchBox.visibility == View.VISIBLE) searchBox.requestFocus()
+            }
+        }, LinearLayout.LayoutParams(dp(42), dp(48)))
+        bar.addView(label("⋮", 26f, white).apply {
+            gravity = Gravity.CENTER
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setItems(arrayOf("Pilih folder", "Shizuku access", "Tentang CT Manager")) { _, which ->
                         when (which) {
                             0 -> chooseFolder()
                             1 -> requestShizukuAccess()
-                            2 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android dengan akses folder SAF dan dukungan izin Shizuku.").setPositiveButton("OK", null).show()
+                            2 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android").setPositiveButton("OK", null).show()
                         }
                     }.show()
             }
-        })
-        page.addView(top)
-
-        val search = EditText(this).apply {
-            hint = "⌕  Search files"
-            textSize = 15f
-            setSingleLine(true)
-            setTextColor(white)
-            setHintTextColor(muted)
-            setPadding(dp(16), 0, dp(16), 0)
-            setBackgroundColor(0xFF171717.toInt())
+        }, LinearLayout.LayoutParams(dp(38), dp(48)))
+        page.addView(bar)
+        searchBox = EditText(this).apply {
+            hint = "Cari file atau folder"; textSize = 14f; setSingleLine(true)
+            setTextColor(white); setHintTextColor(muted); setPadding(dp(14), 0, dp(14), 0)
+            setBackgroundColor(0xFF303030.toInt()); visibility = View.GONE
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    searchQuery = s?.toString()?.trim()?.lowercase() ?: ""
-                    refreshFiles()
+                    searchQuery = s?.toString()?.trim()?.lowercase() ?: ""; refreshFiles()
                 }
                 override fun afterTextChanged(s: Editable?) {}
             })
         }
-        page.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
-            topMargin = dp(18)
-            bottomMargin = dp(16)
-        })
-
-        val storage = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(15), dp(16), dp(15))
-            setBackgroundColor(0xFF1B1B1B.toInt())
-        }
-        val storageHead = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        storageHead.addView(label("Local Files", 16f, white), LinearLayout.LayoutParams(0, -2, 1f))
-        storageHead.addView(label("Manage", 14f, 0xFF4C9AFF.toInt()).apply {
-            setOnClickListener { chooseFolder() }
-        })
-        storage.addView(storageHead)
-        val storageStats = storageStats()
-        storage.addView(label(storageStats.first, 25f, white, true).apply {
-            setPadding(0, dp(24), 0, dp(2))
-        })
-        storage.addView(label(storageStats.second, 12f, muted))
-        val bar = View(this).apply { setBackgroundColor(0xFF28518B.toInt()) }
-        val usedBar = View(this).apply { setBackgroundColor(0xFF2684FF.toInt()) }
-        val progress = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0xFF263B59.toInt())
-            addView(usedBar, LinearLayout.LayoutParams(0, dp(6), storageStats.third))
-            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(6), 1f - storageStats.third))
-        }
-        storage.addView(progress, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(12) })
-        page.addView(storage, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
-
-        val shortcuts = arrayOf(
-            arrayOf("▲", "Images", "image"), arrayOf("▶", "Videos", "video"),
-            arrayOf("▤", "Documents", "document"), arrayOf("♫", "Audio", "audio"),
-            arrayOf("▣", "APKs", "apk"), arrayOf("▧", "Zips", "zip"),
-            arrayOf("↙", "Received", "received"), arrayOf("↓", "Downloads", "downloads")
-        )
-        val grid = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(10), dp(8), dp(10))
-            setBackgroundColor(0xFF1B1B1B.toInt())
-        }
-        for (rowIndex in 0..1) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (col in 0..3) {
-                val item = shortcuts[rowIndex * 4 + col]
-                val cell = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    setPadding(dp(2), dp(10), dp(2), dp(10))
-                    isClickable = true
-                    setOnClickListener {
-                        if (item[2] == "received" || item[2] == "downloads") {
-                            toast("Pilih folder ${item[1]} melalui Manage")
-                            chooseFolder()
-                        } else {
-                            categoryFilter = item[2]
-                            refreshFiles()
-                        }
-                    }
-                }
-                cell.addView(label(item[0], 26f, when (item[2]) {
-                    "image" -> 0xFF36C4D2.toInt()
-                    "video" -> 0xFF7565E8.toInt()
-                    "document" -> 0xFFFFC34D.toInt()
-                    "audio" -> 0xFFE65D72.toInt()
-                    "apk" -> 0xFF35B88A.toInt()
-                    "zip" -> 0xFF5599EF.toInt()
-                    else -> 0xFF20BFA7.toInt()
-                }, true).apply { gravity = Gravity.CENTER })
-                cell.addView(label(item[1], 12f, white).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(0, dp(6), 0, 0)
-                })
-                row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
-            }
-            grid.addView(row)
-        }
-        page.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
-
-        val locationsTitle = label("Locations", 15f, muted).apply {
-            setPadding(dp(2), 0, 0, dp(10))
-        }
-        page.addView(locationsTitle)
-        val locations = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF1B1B1B.toInt())
-        }
-        locations.addView(locationRow("▯", "My Phone", "Pilih folder penyimpanan") { chooseFolder() })
-        locations.addView(locationRow("▣", "Shizuku access", if (::shizukuStatus.isInitialized) shizukuStatus.text.toString() else "Periksa koneksi") { requestShizukuAccess() })
-        page.addView(locations, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
-
-        val fileHeader = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        fileHeader.addView(label("Files", 17f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
-        fileHeader.addView(label("＋", 24f, 0xFF4C9AFF.toInt()).apply {
-            setPadding(dp(12), 0, dp(6), 0)
-            setOnClickListener { createItem(true) }
-        })
-        page.addView(fileHeader)
-        locationLabel = label("Belum ada folder dipilih", 12f, muted).apply {
-            setPadding(0, dp(4), 0, dp(10))
-        }
+        page.addView(searchBox, LinearLayout.LayoutParams(-1, dp(44)).apply { setMargins(dp(10), dp(8), dp(10), dp(4)) })
+        locationLabel = label("Pilih folder penyimpanan", 11f, muted).apply { setPadding(dp(12), dp(7), dp(12), dp(7)) }
         page.addView(locationLabel)
         val scroll = ScrollView(this)
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), dp(2), dp(5), dp(8)) }
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        page.addView(actionButton("＋  BUAT FILE TEKS", false) { createItem(false) },
-            LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+        val bottom = LinearLayout(this).apply {
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(7), dp(20), dp(12))
+            setBackgroundColor(0xFF171717.toInt())
+        }
+        bottom.addView(TextView(this).apply {
+            text = "+"; textSize = 34f; gravity = Gravity.CENTER; setTextColor(white)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF718FE2.toInt()) }
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity).setItems(arrayOf("Folder baru", "File teks baru", "Pilih folder")) { _, which ->
+                    when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
+                }.show()
+            }
+        }, LinearLayout.LayoutParams(dp(58), dp(58)))
+        page.addView(bottom)
         setContentView(page)
     }
 
@@ -365,78 +282,69 @@ class MainActivity : Activity() {
     }
 
     private fun refreshFiles() {
+        if (!::content.isInitialized) return
         content.removeAllViews()
         val folder = currentFolder
         if (folder == null) {
-            locationLabel.text = "Belum ada folder dipilih"
-            addEmptyState()
+            if (::locationLabel.isInitialized) locationLabel.text = "Pilih folder penyimpanan"
+            if (::pathTitle.isInitialized) { pathTitle.text = "0"; pathSubtitle.text = "/storage/emulated" }
+            addEmptyState("Pilih folder untuk mulai menjelajah.")
             return
         }
-        locationLabel.text = folder.name ?: "Folder dipilih"
-        val allEntries = folder.listFiles()
-        val entries = allEntries.filter { file ->
-            val name = (file.name ?: "").lowercase()
-            val queryMatches = searchQuery.isBlank() || name.contains(searchQuery)
-            val ext = name.substringAfterLast('.', "")
-            val categoryMatches = when (categoryFilter) {
-                "" -> true
-                "image" -> ext in setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "svg")
-                "video" -> ext in setOf("mp4", "mkv", "mov", "webm", "3gp", "avi")
-                "document" -> ext in setOf("pdf", "doc", "docx", "txt", "rtf", "odt", "xls", "xlsx", "ppt", "pptx", "md", "json")
-                "audio" -> ext in setOf("mp3", "wav", "ogg", "m4a", "flac", "aac", "opus")
-                "apk" -> ext == "apk"
-                "zip" -> ext in setOf("zip", "7z", "rar", "tar", "gz")
-                else -> true
-            }
-            queryMatches && categoryMatches
+        val folderName = folder.name ?: "Penyimpanan"
+        if (::pathTitle.isInitialized) pathTitle.text = folderName
+        if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Folder terpilih"
+        locationLabel.text = folderName
+        val entries = folder.listFiles().filter { file ->
+            searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
         }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
-        if (categoryFilter.isNotBlank()) {
-            locationLabel.text = "${folder.name ?: "Folder"}  •  ${categoryFilter.uppercase()}"
-        } else {
-            locationLabel.text = folder.name ?: "Folder dipilih"
+        if (folder.uri != rootFolder?.uri && searchQuery.isBlank()) {
+            content.addView(explorerRow("📁", "..", "Folder induk") {
+                currentFolder = folder.parentFile ?: rootFolder; refreshFiles()
+            })
         }
         if (entries.isEmpty()) {
-            addEmptyState("Folder ini masih kosong.")
+            if (content.childCount == 0) addEmptyState("Folder ini kosong.")
             return
         }
         entries.forEach { file ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(13), dp(12), dp(12), dp(12))
-                setBackgroundColor(panel)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (file.isDirectory) {
-                        currentFolder = file
-                        refreshFiles()
-                    } else openFile(file)
-                }
-                setOnLongClickListener {
-                    confirmDelete(file)
-                    true
-                }
+            val count = if (file.isDirectory) try { file.listFiles().size } catch (_: Exception) { 0 } else 0
+            val subtitle = if (file.isDirectory) if (count == 0) "Empty" else "$count items" else {
+                val bytes = file.length()
+                if (bytes >= 1048576) String.format("%.1f MB", bytes / 1048576.0)
+                else if (bytes >= 1024) String.format("%.1f KB", bytes / 1024.0) else "$bytes B"
             }
-            val icon = label(if (file.isDirectory) "▰" else "▤", 21f, accent, true).apply {
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+            val ext = file.name?.substringAfterLast('.', "")?.lowercase()
+            val icon = if (file.isDirectory) "📁" else when (ext) {
+                "apk" -> "📦"
+                "zip", "rar", "7z", "tar", "gz" -> "🗜️"
+                "jpg", "jpeg", "png", "gif", "webp" -> "🖼️"
+                "mp3", "wav", "m4a", "ogg", "flac" -> "🎵"
+                "mp4", "mkv", "mov", "webm" -> "🎬"
+                "pdf" -> "📕"
+                else -> "📄"
             }
-            row.addView(icon)
-            val details = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), 0, 0, 0)
-            }
-            details.addView(label(file.name ?: "Tanpa nama", 14f, white, true))
-            details.addView(label(if (file.isDirectory) "FOLDER" else nativeFileLabel(file.name ?: ""), 10f, muted).apply {
-                setPadding(0, dp(3), 0, 0)
-            })
-            row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(label("›", 24f, muted))
-            val params = LinearLayout.LayoutParams(-1, -2)
-            params.bottomMargin = dp(7)
-            content.addView(row, params)
+            content.addView(explorerRow(icon, file.name ?: "Tanpa nama", subtitle) {
+                if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
+            }.apply { setOnLongClickListener { confirmDelete(file); true } })
         }
+    }
+
+    private fun explorerRow(iconText: String, name: String, subtitle: String, action: () -> Unit): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(8), dp(8), dp(8)); setBackgroundColor(0xFF191919.toInt())
+            isClickable = true; isFocusable = true; setOnClickListener { action() }
+        }
+        row.addView(label(iconText, 35f, white).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(48), dp(50)))
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(7), 0, 0, 0)
+            addView(label(name, 16f, white))
+            addView(label(subtitle, 11f, 0xFFAAAAAA.toInt()).apply { setPadding(0, dp(4), 0, 0) })
+        }
+        row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(label("›", 20f, 0xFF888888.toInt()))
+        return row
     }
 
     private fun addEmptyState(message: String = "Pilih folder untuk melihat file di sini.") {
