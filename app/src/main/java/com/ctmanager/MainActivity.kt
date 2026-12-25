@@ -487,10 +487,6 @@ class MainActivity : Activity() {
         return path.contains("/android/data") || path.contains("/android/obb")
     }
 
-    private fun isProtectedAndroidFolder(folder: DocumentFile): Boolean {
-        val path = (folder.uri.path ?: "").lowercase()
-        return path.contains("/android/data") || path.contains("/android/obb")
-    }
 
     private fun refreshFiles() {
         if (!::content.isInitialized) return
