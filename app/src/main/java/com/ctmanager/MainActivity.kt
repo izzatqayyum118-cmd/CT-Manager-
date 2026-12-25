@@ -136,7 +136,7 @@ class MainActivity : Activity() {
         locationLabel = label("Select storage folder", 11f, muted).apply { setPadding(dp(12), dp(7), dp(12), dp(7)) }
         page.addView(locationLabel)
         val scroll = ScrollView(this)
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), dp(2), dp(5), dp(8)) }
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(14)) }
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val bottom = LinearLayout(this).apply {
@@ -144,14 +144,20 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF171717.toInt())
         }
         bottom.addView(TextView(this).apply {
-            text = "+"; textSize = 30f; gravity = Gravity.CENTER; setTextColor(bg)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
-            setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setItems(arrayOf("New folder", "Text file", "Choose folder")) { _, which ->
-                    when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
-                }.show()
+            text = "+   CREATE"; textSize = 13f; gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD); setTextColor(bg)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(accent)
             }
-        }, LinearLayout.LayoutParams(dp(58), dp(58)))
+            setPadding(dp(16), 0, dp(16), 0)
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity).setTitle("Create new")
+                    .setItems(arrayOf("Folder", "Text file", "Choose storage")) { _, which ->
+                        when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams(dp(132), dp(54)))
         page.addView(bottom)
         setContentView(page)
     }
@@ -497,55 +503,75 @@ class MainActivity : Activity() {
             }
             content.addView(explorerRow(icon, file.name ?: "Unnamed file", subtitle) {
                 if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
-            }.apply { setOnLongClickListener { confirmDelete(file); true } })
+            }.apply { setOnLongClickListener { confirmDelete(file); true } }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
     }
 
     private fun explorerRow(iconText: String, name: String, subtitle: String, action: () -> Unit): View {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(8), dp(8), dp(8)); setBackgroundColor(panel)
-            isClickable = true; isFocusable = true; setOnClickListener { action() }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(11), dp(9), dp(13), dp(9))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(0xFF1A2020.toInt())
+                setStroke(dp(1), 0xFF29312D.toInt())
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
         }
         val glyph = when (iconText) {
-            "folder", "parent" -> " "
+            "folder" -> "▰"
+            "parent" -> "↑"
             "apk" -> "APK"
-            "archive" -> "ZIP"
+            "archive" -> "ARC"
             "image" -> "IMG"
             "audio" -> "♪"
-            "video" -> "▶"
+            "video" -> "VID"
             "pdf" -> "PDF"
-            else -> "TXT"
+            else -> "FILE"
         }
+        val isFolder = iconText == "folder" || iconText == "parent"
         val iconColor = when (iconText) {
-            "folder", "parent" -> 0xFFFFA323.toInt()
-            "apk" -> 0xFF43B982.toInt()
-            "archive" -> 0xFF718FE2.toInt()
-            "image" -> 0xFF4AA6D8.toInt()
-            "audio" -> 0xFFB47BE5.toInt()
-            "video" -> 0xFFE27B71.toInt()
-            "pdf" -> 0xFFE36C6C.toInt()
-            else -> 0xFF8C9AA8.toInt()
+            "folder", "parent" -> accent
+            "apk" -> 0xFF73D6A0.toInt()
+            "archive" -> 0xFF9CBAF5.toInt()
+            "image" -> 0xFF7CC9E8.toInt()
+            "audio" -> 0xFFC6A0EF.toInt()
+            "video" -> 0xFFE99A91.toInt()
+            "pdf" -> 0xFFE98585.toInt()
+            else -> 0xFFB5C0BA.toInt()
         }
         val iconTile = TextView(this).apply {
             text = glyph
-            textSize = if (glyph.length > 1) 10f else 22f
-            setTextColor(if (iconText == "folder" || iconText == "parent") 0xFF3B2A0C.toInt() else white)
+            textSize = if (glyph.length > 3) 8f else if (glyph.length > 1) 9f else 22f
+            setTextColor(iconColor)
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply {
-                cornerRadius = dp(9).toFloat()
-                setColor(iconColor)
+                cornerRadius = dp(12).toFloat()
+                setColor(if (isFolder) 0xFF28352B.toInt() else 0xFF252B2D.toInt())
+                setStroke(dp(1), if (isFolder) 0xFF526D45.toInt() else 0xFF394347.toInt())
             }
         }
-        row.addView(iconTile, LinearLayout.LayoutParams(dp(48), dp(48)))
+        row.addView(iconTile, LinearLayout.LayoutParams(dp(44), dp(44)))
         val details = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(7), 0, 0, 0)
-            addView(label(name, 16f, white))
-            addView(label(subtitle, 11f, 0xFFAAAAAA.toInt()).apply { setPadding(0, dp(4), 0, 0) })
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(label(name, 14f, white, true))
+            addView(label(subtitle, 10f, muted).apply { setPadding(0, dp(4), 0, 0) })
         }
         row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(label("›", 20f, 0xFF888888.toInt()))
+        row.addView(label(if (isFolder) "OPEN" else "INFO", 9f, accent, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(7).toFloat()
+                setColor(0xFF28352B.toInt())
+            }
+        })
         return row
     }
 
