@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.content.pm.PackageManager
 import android.view.Gravity
 import android.view.View
@@ -14,6 +16,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.text.Editable
+import android.text.TextWatcher
 import androidx.documentfile.provider.DocumentFile
 import rikka.shizuku.Shizuku
 import java.io.BufferedReader
@@ -30,6 +34,8 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var locationLabel: TextView
     private lateinit var shizukuStatus: TextView
+    private var searchQuery = ""
+    private var categoryFilter = ""
     private val shizukuRequestCode = 2407
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == shizukuRequestCode) {
@@ -68,100 +74,192 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(12))
-            setBackgroundColor(bg)
+            setPadding(dp(18), dp(18), dp(18), dp(8))
+            setBackgroundColor(0xFF000000.toInt())
         }
 
-        val brand = LinearLayout(this).apply {
+        val top = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
         }
-        val mark = TextView(this).apply {
-            text = "CT"
-            textSize = 17f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(bg)
+        top.addView(label("Browse", 32f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("⋮", 27f, white).apply {
             gravity = Gravity.CENTER
-            setBackgroundColor(accent)
-            val size = dp(42)
-            layoutParams = LinearLayout.LayoutParams(size, size)
-        }
-        brand.addView(mark)
-        val brandText = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
-        }
-        brandText.addView(label("CT MANAGER", 18f, white, true))
-        brandText.addView(label("FILE EXPLORER  /  ANDROID", 10f, muted))
-        brand.addView(brandText)
-        page.addView(brand)
-
-        page.addView(label("Your files,\nunder control.", 27f, white, true).apply {
-            setPadding(0, dp(28), 0, dp(5))
+            setPadding(dp(12), 0, dp(4), 0)
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setItems(arrayOf("Pilih folder", "Shizuku access", "Tentang CT Manager")) { _, which ->
+                        when (which) {
+                            0 -> chooseFolder()
+                            1 -> requestShizukuAccess()
+                            2 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android dengan akses folder SAF dan dukungan izin Shizuku.").setPositiveButton("OK", null).show()
+                        }
+                    }.show()
+            }
         })
-        page.addView(label("Pilih folder untuk mulai mengelola file.", 13f, muted).apply {
-            setPadding(0, 0, 0, dp(18))
+        page.addView(top)
+
+        val search = EditText(this).apply {
+            hint = "⌕  Search files"
+            textSize = 15f
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+            setPadding(dp(16), 0, dp(16), 0)
+            setBackgroundColor(0xFF171717.toInt())
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    searchQuery = s?.toString()?.trim()?.lowercase() ?: ""
+                    refreshFiles()
+                }
+                override fun afterTextChanged(s: Editable?) {}
+            })
+        }
+        page.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(18)
+            bottomMargin = dp(16)
         })
 
-        val pick = actionButton("PILIH FOLDER", true) { chooseFolder() }
-        page.addView(pick, LinearLayout.LayoutParams(-1, dp(48)))
-
-        val shizukuCard = LinearLayout(this).apply {
+        val storage = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundColor(panel)
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            setBackgroundColor(0xFF1B1B1B.toInt())
         }
-        shizukuCard.addView(label("SHIZUKU ACCESS", 10f, muted, true))
-        shizukuStatus = label("Memeriksa layanan Shizuku…", 13f, white, true).apply {
-            setPadding(0, dp(5), 0, dp(9))
+        val storageHead = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        storageHead.addView(label("Local Files", 16f, white), LinearLayout.LayoutParams(0, -2, 1f))
+        storageHead.addView(label("Manage", 14f, 0xFF4C9AFF.toInt()).apply {
+            setOnClickListener { chooseFolder() }
+        })
+        storage.addView(storageHead)
+        val storageStats = storageStats()
+        storage.addView(label(storageStats.first, 25f, white, true).apply {
+            setPadding(0, dp(24), 0, dp(2))
+        })
+        storage.addView(label(storageStats.second, 12f, muted))
+        val bar = View(this).apply { setBackgroundColor(0xFF28518B.toInt()) }
+        val usedBar = View(this).apply { setBackgroundColor(0xFF2684FF.toInt()) }
+        val progress = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(0xFF263B59.toInt())
+            addView(usedBar, LinearLayout.LayoutParams(0, dp(6), storageStats.third))
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(6), 1f - storageStats.third))
         }
-        shizukuCard.addView(shizukuStatus)
-        shizukuCard.addView(actionButton("CEK / MINTA IZIN", false) { requestShizukuAccess() })
-        val shizukuParams = LinearLayout.LayoutParams(-1, -2)
-        shizukuParams.topMargin = dp(10)
-        page.addView(shizukuCard, shizukuParams)
+        storage.addView(progress, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(12) })
+        page.addView(storage, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
 
-        val locationCard = LinearLayout(this).apply {
+        val shortcuts = arrayOf(
+            arrayOf("▲", "Images", "image"), arrayOf("▶", "Videos", "video"),
+            arrayOf("▤", "Documents", "document"), arrayOf("♫", "Audio", "audio"),
+            arrayOf("▣", "APKs", "apk"), arrayOf("▧", "Zips", "zip"),
+            arrayOf("↙", "Received", "received"), arrayOf("↓", "Downloads", "downloads")
+        )
+        val grid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            setBackgroundColor(panel)
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setBackgroundColor(0xFF1B1B1B.toInt())
         }
-        locationCard.addView(label("LOKASI SEKARANG", 10f, muted, true))
-        locationLabel = label("Belum ada folder dipilih", 14f, white, true).apply {
-            setPadding(0, dp(5), 0, 0)
+        for (rowIndex in 0..1) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (col in 0..3) {
+                val item = shortcuts[rowIndex * 4 + col]
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(2), dp(10), dp(2), dp(10))
+                    isClickable = true
+                    setOnClickListener {
+                        if (item[2] == "received" || item[2] == "downloads") {
+                            toast("Pilih folder ${item[1]} melalui Manage")
+                            chooseFolder()
+                        } else {
+                            categoryFilter = item[2]
+                            refreshFiles()
+                        }
+                    }
+                }
+                cell.addView(label(item[0], 26f, when (item[2]) {
+                    "image" -> 0xFF36C4D2.toInt()
+                    "video" -> 0xFF7565E8.toInt()
+                    "document" -> 0xFFFFC34D.toInt()
+                    "audio" -> 0xFFE65D72.toInt()
+                    "apk" -> 0xFF35B88A.toInt()
+                    "zip" -> 0xFF5599EF.toInt()
+                    else -> 0xFF20BFA7.toInt()
+                }, true).apply { gravity = Gravity.CENTER })
+                cell.addView(label(item[1], 12f, white).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(6), 0, 0)
+                })
+                row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            grid.addView(row)
         }
-        locationCard.addView(locationLabel)
-        val cardParams = LinearLayout.LayoutParams(-1, -2)
-        cardParams.topMargin = dp(16)
-        page.addView(locationCard, cardParams)
+        page.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
 
-        val section = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(22), 0, dp(10))
+        val locationsTitle = label("Locations", 15f, muted).apply {
+            setPadding(dp(2), 0, 0, dp(10))
         }
-        section.addView(label("FILE & FOLDER", 12f, white, true))
-        section.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        section.addView(label("TAP UNTUK BUKA", 9f, muted))
-        page.addView(section)
+        page.addView(locationsTitle)
+        val locations = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF1B1B1B.toInt())
+        }
+        locations.addView(locationRow("▯", "My Phone", "Pilih folder penyimpanan") { chooseFolder() })
+        locations.addView(locationRow("▣", "Shizuku access", if (::shizukuStatus.isInitialized) shizukuStatus.text.toString() else "Periksa koneksi") { requestShizukuAccess() })
+        page.addView(locations, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
 
+        val fileHeader = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        fileHeader.addView(label("Files", 17f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
+        fileHeader.addView(label("＋", 24f, 0xFF4C9AFF.toInt()).apply {
+            setPadding(dp(12), 0, dp(6), 0)
+            setOnClickListener { createItem(true) }
+        })
+        page.addView(fileHeader)
+        locationLabel = label("Belum ada folder dipilih", 12f, muted).apply {
+            setPadding(0, dp(4), 0, dp(10))
+        }
+        page.addView(locationLabel)
         val scroll = ScrollView(this)
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(10), 0, 0)
-        }
-        footer.addView(actionButton("＋  FOLDER", false) { createItem(true) },
-            LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(6) })
-        footer.addView(actionButton("＋  FILE", false) { createItem(false) },
-            LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginStart = dp(6) })
-        page.addView(footer)
+        page.addView(actionButton("＋  BUAT FILE TEKS", false) { createItem(false) },
+            LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
         setContentView(page)
+    }
+
+    private fun storageStats(): Triple<String, String, Float> {
+        return try {
+            val stat = StatFs(Environment.getExternalStorageDirectory().absolutePath)
+            val total = stat.totalBytes.coerceAtLeast(1L)
+            val free = stat.availableBytes.coerceAtLeast(0L)
+            val used = (total - free).coerceAtLeast(0L)
+            val gb = 1024.0 * 1024.0 * 1024.0
+            Triple(String.format("%.0f GB", used / gb), String.format("of %.0f GB total", total / gb), (used.toFloat() / total).coerceIn(0.02f, 0.98f))
+        } catch (_: Exception) {
+            Triple("Storage", "Storage information unavailable", 0.4f)
+        }
+    }
+
+    private fun locationRow(symbol: String, title: String, subtitle: String, action: () -> Unit): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(13), dp(16), dp(13))
+            isClickable = true
+            setOnClickListener { action() }
+        }
+        row.addView(label(symbol, 22f, muted, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val text = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+            addView(label(title, 15f, white))
+            addView(label(subtitle, 11f, muted).apply { setPadding(0, dp(3), 0, 0) })
+        }
+        row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(label("›", 24f, muted))
+        return row
     }
 
     private fun actionButton(textValue: String, primary: Boolean, action: () -> Unit) =
