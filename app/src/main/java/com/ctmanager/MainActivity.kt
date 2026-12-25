@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.content.pm.PackageManager
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -14,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
+import rikka.shizuku.Shizuku
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -27,6 +29,16 @@ class MainActivity : Activity() {
     private var rootFolder: DocumentFile? = null
     private lateinit var content: LinearLayout
     private lateinit var locationLabel: TextView
+    private lateinit var shizukuStatus: TextView
+    private val shizukuRequestCode = 2407
+    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+        if (requestCode == shizukuRequestCode) {
+            updateShizukuStatus()
+            toast(if (grantResult == PackageManager.PERMISSION_GRANTED) "Izin Shizuku diberikan" else "Izin Shizuku ditolak")
+        }
+    }
+    private val shizukuBinderListener = Shizuku.OnBinderReceivedListener { updateShizukuStatus() }
+    private val shizukuBinderDeadListener = Shizuku.OnBinderDeadListener { updateShizukuStatus() }
     private val bg = 0xFF111315.toInt()
     private val panel = 0xFF1B1F21.toInt()
     private val muted = 0xFF929A98.toInt()
@@ -35,8 +47,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+        Shizuku.addBinderReceivedListener(shizukuBinderListener)
+        Shizuku.addBinderDeadListener(shizukuBinderDeadListener)
         buildScreen()
         restoreFolder()
+        updateShizukuStatus()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -89,6 +105,21 @@ class MainActivity : Activity() {
 
         val pick = actionButton("PILIH FOLDER", true) { chooseFolder() }
         page.addView(pick, LinearLayout.LayoutParams(-1, dp(48)))
+
+        val shizukuCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(panel)
+        }
+        shizukuCard.addView(label("SHIZUKU ACCESS", 10f, muted, true))
+        shizukuStatus = label("Memeriksa layanan Shizuku…", 13f, white, true).apply {
+            setPadding(0, dp(5), 0, dp(9))
+        }
+        shizukuCard.addView(shizukuStatus)
+        shizukuCard.addView(actionButton("CEK / MINTA IZIN", false) { requestShizukuAccess() })
+        val shizukuParams = LinearLayout.LayoutParams(-1, -2)
+        shizukuParams.topMargin = dp(10)
+        page.addView(shizukuCard, shizukuParams)
 
         val locationCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -143,6 +174,51 @@ class MainActivity : Activity() {
             setBackgroundColor(if (primary) accent else panel)
             setOnClickListener { action() }
         }
+
+    private fun requestShizukuAccess() {
+        try {
+            if (!Shizuku.pingBinder()) {
+                toast("Jalankan layanan Shizuku terlebih dahulu")
+                return
+            }
+            if (Shizuku.isPreV11()) {
+                toast("Versi Shizuku ini belum didukung")
+                return
+            }
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                toast("CT Manager sudah diberi izin Shizuku")
+            } else {
+                Shizuku.requestPermission(shizukuRequestCode)
+            }
+            updateShizukuStatus()
+        } catch (_: Exception) {
+            toast("Shizuku belum siap. Periksa layanan Shizuku.")
+            updateShizukuStatus()
+        }
+    }
+
+    private fun updateShizukuStatus() {
+        if (!::shizukuStatus.isInitialized) return
+        val status = try {
+            when {
+                !Shizuku.pingBinder() -> "Tidak aktif — jalankan Shizuku"
+                Shizuku.isPreV11() -> "Versi lama — perlu Shizuku v11+"
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ->
+                    "Terhubung • izin diberikan (UID ${Shizuku.getUid()})"
+                else -> "Terhubung • izin belum diberikan"
+            }
+        } catch (_: Exception) {
+            "Belum terhubung"
+        }
+        runOnUiThread { shizukuStatus.text = status }
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+        Shizuku.removeBinderReceivedListener(shizukuBinderListener)
+        Shizuku.removeBinderDeadListener(shizukuBinderDeadListener)
+        super.onDestroy()
+    }
 
     private fun chooseFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
