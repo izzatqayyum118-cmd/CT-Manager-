@@ -80,17 +80,17 @@ class MainActivity : Activity() {
         }
 
     private fun buildScreen() {
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF171717.toInt()) }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(7), dp(8), dp(7)); setBackgroundColor(0xFF293247.toInt())
+            setPadding(dp(8), dp(7), dp(8), dp(7)); setBackgroundColor(panel)
         }
-        bar.addView(label("‹", 34f, white, true).apply {
+        bar.addView(label("CT", 18f, accent, true).apply {
             gravity = Gravity.CENTER; setOnClickListener { onBackPressed() }
         }, LinearLayout.LayoutParams(dp(40), dp(52)))
         val path = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        pathTitle = label("0", 20f, white, true)
-        pathSubtitle = label("/storage/emulated", 14f, 0xFFD6DCE8.toInt())
+        pathTitle = label("CT MANAGER", 19f, white, true)
+        pathSubtitle = label("FILE EXPLORER", 10f, accent, true)
         path.addView(pathTitle); path.addView(pathSubtitle)
         bar.addView(path, LinearLayout.LayoutParams(0, -2, 1f))
         bar.addView(label("⌕", 28f, white).apply {
@@ -144,8 +144,8 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF171717.toInt())
         }
         bottom.addView(TextView(this).apply {
-            text = "+"; textSize = 34f; gravity = Gravity.CENTER; setTextColor(white)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF718FE2.toInt()) }
+            text = "+"; textSize = 30f; gravity = Gravity.CENTER; setTextColor(bg)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity).setItems(arrayOf("Folder baru", "File teks baru", "Pilih folder")) { _, which ->
                     when (which) { 0 -> createItem(true); 1 -> createItem(false); 2 -> chooseFolder() }
@@ -159,7 +159,7 @@ class MainActivity : Activity() {
     private fun showSettingsScreen() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF1B1B1B.toInt())
+            setBackgroundColor(bg)
         }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -167,11 +167,11 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(7), dp(10), dp(7))
             setBackgroundColor(0xFF293247.toInt())
         }
-        bar.addView(label("‹", 34f, white, true).apply {
+        bar.addView(label("CT", 18f, accent, true).apply {
             gravity = Gravity.CENTER
             setOnClickListener { buildScreen(); refreshFiles() }
         }, LinearLayout.LayoutParams(dp(46), dp(52)))
-        bar.addView(label("Settings", 21f, white, true))
+        bar.addView(label("Preferences", 21f, white, true))
         page.addView(bar)
         val scroll = ScrollView(this)
         val list = LinearLayout(this).apply {
@@ -223,7 +223,7 @@ class MainActivity : Activity() {
                     if (which == 0) requestAllFilesAccess() else showSupportDialog()
                 }.show()
             "Interface" -> AlertDialog.Builder(this).setTitle("Interface")
-                .setMessage("Tema saat ini: Dark\\nTampilan file manager bergaya ZArchiver.")
+                .setMessage("Tema saat ini: Dark\\nGaya CT Manager: dark graphite dan lime.")
                 .setPositiveButton("OK", null).show()
             "File list" -> AlertDialog.Builder(this).setTitle("File list")
                 .setItems(arrayOf("Tampilkan file tersembunyi", "Urutkan nama A–Z")) { _, which ->
@@ -496,7 +496,7 @@ class MainActivity : Activity() {
     private fun explorerRow(iconText: String, name: String, subtitle: String, action: () -> Unit): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(8), dp(8), dp(8)); setBackgroundColor(0xFF191919.toInt())
+            setPadding(dp(5), dp(8), dp(8), dp(8)); setBackgroundColor(panel)
             isClickable = true; isFocusable = true; setOnClickListener { action() }
         }
         val glyph = when (iconText) {
