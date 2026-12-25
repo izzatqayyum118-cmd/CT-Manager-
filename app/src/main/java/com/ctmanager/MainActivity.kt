@@ -3,6 +3,9 @@ package com.ctmanager
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.os.Build
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -21,6 +24,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import androidx.documentfile.provider.DocumentFile
 import rikka.shizuku.Shizuku
+import java.io.File
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -100,12 +104,13 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setItems(arrayOf("Pilih folder", "Shizuku access", "Dukung CT Manager", "Tentang CT Manager")) { _, which ->
+                    .setItems(arrayOf("Akses semua file", "Pilih folder", "Shizuku access", "Dukung CT Manager", "Tentang CT Manager")) { _, which ->
                         when (which) {
-                            0 -> chooseFolder()
-                            1 -> requestShizukuAccess()
-                            2 -> showSupportDialog()
-                            3 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android").setPositiveButton("OK", null).show()
+                            0 -> requestAllFilesAccess()
+                            1 -> chooseFolder()
+                            2 -> requestShizukuAccess()
+                            3 -> showSupportDialog()
+                            4 -> AlertDialog.Builder(this@MainActivity).setMessage("CT Manager 0.2.0\\nFile manager Android").setPositiveButton("OK", null).show()
                         }
                     }.show()
             }
@@ -287,6 +292,10 @@ class MainActivity : Activity() {
     }
 
     private fun restoreFolder() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
+            openInternalStorage()
+            return
+        }
         val permission = contentResolver.persistedUriPermissions
             .firstOrNull { it.isReadPermission && it.isWritePermission }
         if (permission != null) {
@@ -294,7 +303,50 @@ class MainActivity : Activity() {
             currentFolder = rootFolder
             refreshFiles()
         } else {
-            addEmptyState()
+            addEmptyState("Berikan izin Akses semua file agar isi penyimpanan HP muncul langsung.")
+            AlertDialog.Builder(this)
+                .setTitle("Akses penyimpanan")
+                .setMessage("Izinkan CT Manager mengakses file penyimpanan HP. Android/data dan Android/obb tetap punya pembatasan khusus.")
+                .setNegativeButton("Nanti", null)
+                .setNeutralButton("Pilih folder") { _, _ -> chooseFolder() }
+                .setPositiveButton("Beri akses") { _, _ -> requestAllFilesAccess() }
+                .show()
+        }
+    }
+
+    private fun openInternalStorage() {
+        val root = DocumentFile.fromFile(Environment.getExternalStorageDirectory())
+        rootFolder = root
+        currentFolder = root
+        refreshFiles()
+    }
+
+    private fun requestAllFilesAccess() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            openInternalStorage()
+            return
+        }
+        if (Environment.isExternalStorageManager()) {
+            openInternalStorage()
+            toast("Akses penyimpanan aktif")
+            return
+        }
+        try {
+            startActivity(Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:$packageName")
+            ))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            Environment.isExternalStorageManager() && ::content.isInitialized &&
+            (currentFolder == null || currentFolder?.uri?.scheme == "file")) {
+            openInternalStorage()
         }
     }
 
