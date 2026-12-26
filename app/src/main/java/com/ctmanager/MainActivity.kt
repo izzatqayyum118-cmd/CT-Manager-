@@ -273,9 +273,13 @@ class MainActivity : Activity() {
                 .setPositiveButton("OK", null).show()
             "System Bridge" -> AlertDialog.Builder(this).setTitle("System Bridge")
                 .setMessage("Shizuku: " + (if (try { Shizuku.pingBinder() } catch (_: Exception) { false }) "Connected" else "Not connected") +
-                    "\n\nRoot access is not enabled. Basic file browsing does not require root.")
-                .setPositiveButton("Request Shizuku access") { _, _ -> requestShizukuAccess() }
-                .setNegativeButton("Close", null).show()
+                    "\n\nThe protected-folder browser uses a Shizuku UserService. Access depends on Android and device restrictions.")
+                .setItems(arrayOf("Browse Android/data and Android/obb", "Request Shizuku access", "Close")) { _, which ->
+                    when (which) {
+                        0 -> openProtectedStorage()
+                        1 -> requestShizukuAccess()
+                    }
+                }.show()
             "About CT Manager" -> AlertDialog.Builder(this).setTitle("CT Manager")
                 .setMessage("CT Manager 0.2.0\nAn independent Android file manager.\n\nThank you for trying CT Manager.")
                 .setNeutralButton("Support the project") { _, _ -> showSupportDialog() }
@@ -373,6 +377,23 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             toast("Shizuku is not ready. Check the Shizuku service.")
             updateShizukuStatus()
+        }
+    }
+
+    private fun openProtectedStorage() {
+        try {
+            if (!Shizuku.pingBinder()) {
+                toast("Start the Shizuku service first")
+                return
+            }
+            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                Shizuku.requestPermission(shizukuRequestCode)
+                toast("Grant Shizuku permission, then open the protected-folder browser again")
+                return
+            }
+            startActivity(Intent(this, ProtectedStorageActivity::class.java))
+        } catch (_: Exception) {
+            toast("Shizuku is not ready. Check the system bridge.")
         }
     }
 
