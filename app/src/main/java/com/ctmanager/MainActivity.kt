@@ -558,7 +558,7 @@ class MainActivity : Activity() {
                     currentFolder?.let { folderHistory.add(it) }
                     currentFolder = file
                     refreshFiles()
-                } else openFile(file)
+                } else showFileActions(file)
             }.apply { setOnLongClickListener { showFileActions(file); true } }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
     }
@@ -873,15 +873,48 @@ class MainActivity : Activity() {
     }
 
     private fun showFileActions(file: DocumentFile) {
-        val actions = arrayOf("Open", "Copy", "Cut", "File information", "Delete")
+        val actions = arrayOf("Open", "Cut", "Copy", "Rename", "Delete", "File information")
         AlertDialog.Builder(this).setTitle(file.name ?: "File actions")
             .setItems(actions) { _, which ->
                 when (which) {
                     0 -> if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
-                    1 -> { pendingTransfer = file; pendingCut = false; toast("Copied to clipboard. Open a destination folder and choose Paste.") }
-                    2 -> { pendingTransfer = file; pendingCut = true; toast("Ready to move. Open a destination folder and choose Paste.") }
-                    3 -> showInfo(file)
+                    1 -> { pendingTransfer = file; pendingCut = true; toast("Ready to move. Open a destination folder and choose Paste.") }
+                    2 -> { pendingTransfer = file; pendingCut = false; toast("Copied to clipboard. Open a destination folder and choose Paste.") }
+                    3 -> renameDocument(file)
                     4 -> confirmDelete(file)
+                    5 -> showInfo(file)
+                }
+            }.show()
+    }
+
+    private fun renameDocument(file: DocumentFile) {
+        val input = EditText(this).apply {
+            setSingleLine(true)
+            setText(file.name ?: "")
+            setSelection(text.length)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Rename")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isBlank() || newName == "." || newName == ".." || newName.contains("/") || newName.contains("\\\\")) {
+                    toast("Invalid file name")
+                    return@setPositiveButton
+                }
+                if (newName == file.name) return@setPositiveButton
+                val parent = file.parentFile
+                if (parent?.findFile(newName) != null) {
+                    toast("A file with that name already exists")
+                    return@setPositiveButton
+                }
+                if (file.renameTo(newName)) {
+                    refreshFiles()
+                    toast("Renamed successfully")
+                } else {
+                    toast("Unable to rename this item. Check folder permissions.")
                 }
             }.show()
     }
