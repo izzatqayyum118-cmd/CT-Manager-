@@ -662,7 +662,7 @@ class MainActivity : Activity() {
         }
         private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             style = android.graphics.Paint.Style.STROKE
-            strokeWidth = dp(1.4f)
+            strokeWidth = dp(1.4f).toFloat()
             strokeJoin = android.graphics.Paint.Join.ROUND
         }
         private val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -678,14 +678,14 @@ class MainActivity : Activity() {
             if (kind == "folder" || kind == "parent") {
                 fill.color = tint
                 val tab = android.graphics.RectF(w*.15f, h*.22f, w*.53f, h*.40f)
-                canvas.drawRoundRect(tab, dp(3f), dp(3f), fill)
+                canvas.drawRoundRect(tab, dp(3f).toFloat(), dp(3f).toFloat(), fill)
                 val body = android.graphics.RectF(w*.10f, h*.34f, w*.90f, h*.80f)
-                canvas.drawRoundRect(body, dp(5f), dp(5f), fill)
+                canvas.drawRoundRect(body, dp(5f).toFloat(), dp(5f).toFloat(), fill)
                 fill.color = 0x33FFFFFF
-                canvas.drawRoundRect(w*.15f, h*.40f, w*.84f, h*.48f, dp(3f), dp(3f), fill)
+                canvas.drawRoundRect(w*.15f, h*.40f, w*.84f, h*.48f, dp(3f).toFloat(), dp(3f).toFloat(), fill)
                 if (kind == "parent") {
                     textPaint.color = 0xFF24301A.toInt()
-                    textPaint.textSize = dp(13f)
+                    textPaint.textSize = dp(13f).toFloat()
                     canvas.drawText("↑", cx, h*.68f, textPaint)
                 }
                 return
@@ -710,7 +710,7 @@ class MainActivity : Activity() {
                 close()
             }
             canvas.drawPath(fold, fill)
-            canvas.drawRoundRect(w*.29f, h*.48f, w*.75f, h*.75f, dp(3f), dp(3f), fill)
+            canvas.drawRoundRect(w*.29f, h*.48f, w*.75f, h*.75f, dp(3f).toFloat(), dp(3f).toFloat(), fill)
             val tag = when (kind) {
                 "apk" -> "APK"
                 "archive" -> "ZIP"
@@ -728,10 +728,10 @@ class MainActivity : Activity() {
                 else -> "FILE"
             }
             textPaint.color = 0xFFFFFFFF.toInt()
-            textPaint.textSize = dp(if (tag.length > 3) 7f else 9f)
+            textPaint.textSize = dp(if (tag.length > 3) 7f else 9f).toFloat()
             canvas.drawText(tag, cx, h*.66f, textPaint)
             stroke.color = tint
-            stroke.strokeWidth = dp(1f)
+            stroke.strokeWidth = dp(1f).toFloat()
             canvas.drawLine(w*.34f, h*.39f, w*.58f, h*.39f, stroke)
         }
     }
