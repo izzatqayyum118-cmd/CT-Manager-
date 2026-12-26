@@ -3,107 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f3ee">
-<meta name="description" content="CT Manager — an Android file manager project.">
-<title>CT Manager — Project notes</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="CT Manager — Android file manager project documentation and releases.">
+<title>CT Manager · Documentation</title>
 <style>
-:root{color-scheme:light;--paper:#f4f3ee;--ink:#24251f;--muted:#77786f;--line:#d8d8cf;--green:#315b43;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+:root{color-scheme:light;--fg:#20252b;--muted:#68717c;--line:#e4e7eb;--blue:#2457a6;--bg:#fff;--panel:#f7f8fa}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 Georgia,"Times New Roman",serif}
-a{color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-a:hover{color:#172f21}
-.wrap{width:min(100% - 44px,820px);margin:auto}
-.top{border-bottom:1px solid var(--ink);padding:17px 0;display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);letter-spacing:.02em}
-.top a{color:var(--ink);text-decoration:none}
-.top .mark{font-weight:700;letter-spacing:.1em}
-.top nav{display:flex;gap:20px}
-main{padding:68px 0 88px}
-.kicker,.eyebrow,.meta,footer{font:11px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.kicker{margin:0 0 18px;color:var(--green)}
-h1{font-size:clamp(42px,8vw,72px);line-height:.98;letter-spacing:-.055em;font-weight:400;margin:0;max-width:650px}
-.intro{font-size:19px;max-width:560px;margin:22px 0 30px;color:#55564e}
-.quick{display:flex;gap:20px;flex-wrap:wrap;font:12px var(--mono);padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.quick a{text-decoration:none}
-section{display:grid;grid-template-columns:150px 1fr;gap:28px;padding:31px 0;border-bottom:1px solid var(--line)}
-.eyebrow{padding-top:6px}
-h2{font-size:23px;font-weight:400;letter-spacing:-.025em;margin:0 0 12px}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.layout{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+aside{border-right:1px solid var(--line);padding:26px 20px;display:flex;flex-direction:column;min-height:100vh}
+.logo{font-size:15px;font-weight:650;letter-spacing:-.3px;color:var(--fg);padding:0 9px 25px}
+.logo i{font-style:normal;color:var(--blue);font-size:11px;margin-right:7px}
+.nav-label{font-size:10px;font-weight:700;letter-spacing:.09em;color:#89919a;padding:12px 9px 6px;text-transform:uppercase}
+nav a{display:block;padding:7px 9px;border-radius:4px;color:#505a65;font-size:13px}
+nav a:hover{background:var(--panel);text-decoration:none;color:var(--fg)}
+.side-bottom{margin-top:auto;padding:18px 9px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+main{width:min(100% - 80px,850px);margin:0 auto;padding:44px 0 70px}
+.breadcrumb{font-size:12px;color:var(--muted);margin-bottom:34px}
+h1{font-size:29px;letter-spacing:-.8px;line-height:1.2;margin:0 0 9px;font-weight:650}
+.lead{font-size:15px;color:#59636e;margin:0 0 24px}
+.status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);padding:4px 9px;border-radius:4px;font-size:11px;color:#56616c;margin-bottom:32px}
+.status b{width:7px;height:7px;background:#b18a39;border-radius:50%}
+h2{font-size:18px;letter-spacing:-.3px;margin:34px 0 10px}
 p{margin:0 0 13px}
-.copy{max-width:570px}
-.note{font:12px/1.7 var(--mono);color:var(--muted);border-left:2px solid var(--green);padding:8px 0 8px 13px;margin:18px 0}
-.rows{list-style:none;padding:0;margin:0}
-.rows li{display:flex;justify-content:space-between;gap:18px;padding:10px 0;border-bottom:1px dotted var(--line);font-size:15px}
-.rows li:last-child{border:0}
-.rows small{font:11px var(--mono);color:var(--muted);white-space:nowrap}
-details{padding:12px 0;border-bottom:1px dotted var(--line)}
-summary{cursor:pointer;font-size:15px}
-details p{font-size:14px;color:#62635b;margin:8px 0 0}
-footer{border-top:1px solid var(--ink);padding:18px 0 28px;display:flex;justify-content:space-between;gap:15px}
-footer a{color:var(--muted)}
-@media(max-width:600px){
- .wrap{width:calc(100% - 34px)}
- .top{align-items:flex-start}.top nav{gap:12px}
- main{padding:50px 0 65px}
- section{grid-template-columns:1fr;gap:9px;padding:25px 0}
- .eyebrow{padding:0}
- .rows li{align-items:flex-start;flex-direction:column;gap:2px}
+hr{border:0;border-top:1px solid var(--line);margin:27px 0}
+.callout{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:13px 15px;color:#56616c;font-size:13px;margin:16px 0}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+.links a{border:1px solid var(--line);border-radius:4px;padding:7px 11px;font-size:12px;font-weight:600}
+.links a.primary{background:#2457a6;border-color:#2457a6;color:white}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px 8px}
+th{font-size:11px;color:var(--muted);font-weight:600}
+code{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--panel);padding:2px 5px;border-radius:3px}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:550}
+details p{margin:8px 0 0;color:var(--muted);font-size:13px}
+footer{margin-top:52px;padding-top:15px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:12px}
+@media(max-width:700px){
+ .layout{display:block}
+ aside{min-height:0;padding:14px 17px;border-right:0;border-bottom:1px solid var(--line)}
+ .logo{padding:0 0 10px}
+ .nav-label,.side-bottom{display:none}
+ nav{display:flex;gap:5px;overflow:auto}
+ nav a{white-space:nowrap;padding:6px 9px}
+ main{width:calc(100% - 36px);padding:29px 0 50px}
+ .breadcrumb{margin-bottom:24px}
  footer{flex-direction:column}
 }
 </style>
 </head>
 <body>
-<header class="top wrap">
-<a class="mark" href="#">CTM / PROJECT</a>
-<nav aria-label="Project navigation"><a href="#about">About</a><a href="#downloads">Builds</a><a href="#contact">Links</a></nav>
-</header>
-<main class="wrap">
-<p class="kicker">Independent Android project</p>
-<h1>CT Manager<span aria-hidden="true">.</span></h1>
-<p class="intro">A file manager for Android, currently in development. This page is the project's home for builds, notes and support.</p>
-<div class="quick">
-<a href="https://github.com/kazuki-takahashi118/CT-Manager-/releases">RELEASES ↗</a>
-<a href="https://github.com/kazuki-takahashi118/CT-Manager-">SOURCE ↗</a>
-<a href="https://github.com/kazuki-takahashi118/CT-Manager-/issues">ISSUES ↗</a>
-</div>
-<section id="about">
-<div class="eyebrow">01 / About</div>
-<div class="copy">
-<h2>What is CT Manager?</h2>
-<p>CT Manager is an independent Android file manager project. The goal is to make everyday file handling straightforward while respecting Android's storage rules.</p>
-<p>Development is ongoing. The repository is the most reliable place to follow changes and check what is actually implemented.</p>
-</div>
-</section>
-<section id="downloads">
-<div class="eyebrow">02 / Builds</div>
-<div class="copy">
-<h2>Downloads</h2>
-<p>Published Android builds will be listed on GitHub Releases with their version notes.</p>
-<div class="note">No APK is offered on this page. If a release has no APK attached, there is no downloadable build published there yet.</div>
-<a href="https://github.com/kazuki-takahashi118/CT-Manager-/releases">Browse all releases ↗</a>
+<div class="layout">
+<aside>
+<a class="logo" href="#"><i>■</i>CT Manager</a>
+<div class="nav-label">Project</div>
+<nav aria-label="Project navigation">
+<a href="#overview">Overview</a>
+<a href="#releases">Releases</a>
+<a href="#repository">Repository</a>
+<a href="#faq">FAQ</a>
+</nav>
+<div class="nav-label">Community</div>
+<nav><a href="https://github.com/kazuki-takahashi118/CT-Manager-/issues">Report an issue ↗</a><a href="https://discord.gg/SvpAspkV7">Discord ↗</a></nav>
+<div class="side-bottom">Android project<br>Maintained on GitHub</div>
+</aside>
+<main>
+<div class="breadcrumb">CT Manager / Project documentation</div>
+<section id="overview">
+<h1>Project overview</h1>
+<p class="lead">An Android file manager project. This page contains the current project links and release information.</p>
+<div class="status"><b></b> In development</div>
+<p>CT Manager is being developed as an independent Android application. Development details and source changes are tracked in the public repository.</p>
+<div class="links">
+<a class="primary" href="https://github.com/kazuki-takahashi118/CT-Manager-/releases">View releases</a>
+<a href="https://github.com/kazuki-takahashi118/CT-Manager-">Browse source</a>
 </div>
 </section>
-<section id="contact">
-<div class="eyebrow">03 / Project links</div>
-<div class="copy">
-<h2>Follow the work</h2>
-<ul class="rows">
-<li><a href="https://github.com/kazuki-takahashi118/CT-Manager-">Repository</a><small>CODE & PROJECT HISTORY</small></li>
-<li><a href="https://github.com/kazuki-takahashi118/CT-Manager-/issues">Issues</a><small>BUG REPORTS & REQUESTS</small></li>
-<li><a href="https://discord.gg/SvpAspkV7">Discord</a><small>DISCUSSION & FEEDBACK</small></li>
-</ul>
-</div>
+<hr>
+<section id="releases">
+<h2>Releases</h2>
+<p>Downloadable builds are published through GitHub Releases. Each release should be treated as the source of truth for its version and included changes.</p>
+<table>
+<thead><tr><th>Channel</th><th>Availability</th><th>Where</th></tr></thead>
+<tbody><tr><td>Android APK</td><td>When published</td><td><a href="https://github.com/kazuki-takahashi118/CT-Manager-/releases">GitHub Releases ↗</a></td></tr></tbody>
+</table>
+<div class="callout">There is no separate APK download hosted on this website. If no APK is attached to a release, a build has not been published there.</div>
 </section>
+<hr>
+<section id="repository">
+<h2>Repository</h2>
+<p>Use the repository for source code, project history, bug reports and development discussion.</p>
+<table>
+<tbody>
+<tr><td>Source code</td><td><a href="https://github.com/kazuki-takahashi118/CT-Manager-">CT-Manager- ↗</a></td></tr>
+<tr><td>Bug reports</td><td><a href="https://github.com/kazuki-takahashi118/CT-Manager-/issues">Issues ↗</a></td></tr>
+<tr><td>Community</td><td><a href="https://discord.gg/SvpAspkV7">Discord ↗</a></td></tr>
+</tbody>
+</table>
+</section>
+<hr>
 <section id="faq">
-<div class="eyebrow">04 / Notes</div>
-<div class="copy">
-<h2>Common questions</h2>
-<details><summary>Where do I get the app?</summary><p>From GitHub Releases, when a downloadable build has been published.</p></details>
-<details><summary>Are all features ready?</summary><p>No. CT Manager is under development. Check the release notes and repository before relying on a feature.</p></details>
-<details><summary>How do I report a bug?</summary><p>Open an issue in the repository. Include the app version, Android version and steps to reproduce the problem.</p></details>
-<details><summary>Why can't an app access Android/data or Android/obb?</summary><p>Android restricts access to some shared-storage locations. What an app can access depends on Android's version and the access methods it implements.</p></details>
-</div>
+<h2>Frequently asked questions</h2>
+<details><summary>Where can I download CT Manager?</summary><p>Check the GitHub Releases page. A downloadable APK will appear there when a build is published.</p></details>
+<details><summary>Is the app finished?</summary><p>No. It is still in development. Features may change between versions.</p></details>
+<details><summary>How do I report a bug?</summary><p>Open an issue in the repository. Include your Android version, app version and steps to reproduce the problem.</p></details>
+<details><summary>Why are Android/data and Android/obb restricted?</summary><p>Android limits access to certain shared-storage directories. Access depends on the Android version and the permissions and APIs implemented by the app.</p></details>
 </section>
+<footer><span>CT Manager · Project documentation</span><span>Hosted with GitHub Pages</span></footer>
 </main>
-<footer class="wrap"><span>CTM / PROJECT NOTES</span><span><a href="https://github.com/kazuki-takahashi118/CT-Manager-">GitHub</a> · <a href="https://discord.gg/SvpAspkV7">Discord</a></span></footer>
+</div>
 </body>
 </html>
