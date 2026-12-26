@@ -111,8 +111,8 @@ class ProtectedStorageActivity : Activity() {
         currentPath = null
         title.text = "Protected storage"
         list.removeAllViews()
-        addRow("Android/data", "App data folders") { openPath("/storage/emulated/0/Android/data") }
-        addRow("Android/obb", "App expansion folders") { openPath("/storage/emulated/0/Android/obb") }
+        addRow("Android/data", "App data folders", { openPath("/storage/emulated/0/Android/data") })
+        addRow("Android/obb", "App expansion folders", { openPath("/storage/emulated/0/Android/obb") })
     }
 
     private fun openPath(path: String) {
@@ -137,7 +137,7 @@ class ProtectedStorageActivity : Activity() {
                 list.removeAllViews()
                 val items = data.optJSONArray("items")
                 if (items == null || items.length() == 0) {
-                    addRow("This folder is empty", "") {}
+                    addRow("This folder is empty", "", {})
                     return@runOnUiThread
                 }
                 for (index in 0 until items.length()) {
