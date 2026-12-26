@@ -1,7 +1,6 @@
 package com.ctmanager
 
 import android.content.Context
-import android.system.Os
 import androidx.annotation.Keep
 import org.json.JSONArray
 import org.json.JSONObject
@@ -9,6 +8,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
+@Keep
 class ShizukuFileService : IShizukuFileService.Stub() {
     @Keep
     constructor()
@@ -90,6 +90,8 @@ class ShizukuFileService : IShizukuFileService.Stub() {
 
     override fun delete(path: String): Boolean {
         val target = allowed(File(path)) ?: return false
+        val roots = setOf("/storage/emulated/0/Android/data", "/storage/emulated/0/Android/obb")
+        if (target.path in roots) return false
         return deleteTree(target)
     }
 
@@ -108,9 +110,13 @@ class ShizukuFileService : IShizukuFileService.Stub() {
             val source = allowed(File(sourcePath)) ?: return false
             val destination = allowed(File(destinationDirectory)) ?: return false
             if (!source.exists() || !destination.isDirectory) return false
-            if (source.isDirectory && destination.canonicalPath.startsWith(source.canonicalPath + File.separator)) return false
+            if (source.isDirectory && (destination.canonicalPath == source.canonicalPath ||
+                    destination.canonicalPath.startsWith(source.canonicalPath + File.separator))) return false
+            if (source.canonicalPath == destination.canonicalPath) return false
             val target = File(destination, uniqueName(destination, source.name))
-            copyTree(source, target)
+            val copied = copyTree(source, target)
+            if (!copied && target.exists()) deleteTree(target)
+            copied
         } catch (_: Exception) {
             false
         }
