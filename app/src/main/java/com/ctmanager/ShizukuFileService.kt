@@ -9,12 +9,9 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 @Keep
-class ShizukuFileService : IShizukuFileService.Stub() {
+class ShizukuFileService @Keep constructor() : IShizukuFileService.Stub() {
     @Keep
-    constructor()
-
-    @Keep
-    constructor(context: Context)
+    constructor(context: Context) : this()
 
     override fun destroy() {
         System.exit(0)
