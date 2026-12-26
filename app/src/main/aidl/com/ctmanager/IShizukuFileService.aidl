@@ -1,7 +1,7 @@
 package com.ctmanager;
 
 interface IShizukuFileService {
-    void destroy() = 16777114;
+    void destroy();
     String listFiles(String path);
     boolean createDirectory(String parentPath, String name);
     boolean createFile(String parentPath, String name);
