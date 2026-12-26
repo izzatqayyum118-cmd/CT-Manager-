@@ -120,7 +120,7 @@ class MainActivity : Activity() {
                                 .setItems(arrayOf("Folder", "Text file")) { _, item -> createItem(item == 0) }.show()
                             2 -> showSettingsScreen()
                             3 -> AlertDialog.Builder(this@MainActivity).setTitle("CT Manager")
-                                .setMessage("CT Manager 0.2.0\\nAndroid file manager")
+                                .setMessage("CT Manager 0.2.0\nAndroid file manager\n\nCreated by @kazuki-takahashi118")
                                 .setPositiveButton("OK", null).show()
                             4 -> showSupportDialog()
                             5 -> pastePending()
@@ -412,7 +412,6 @@ class MainActivity : Activity() {
             val uri = data?.data ?: return
             val flags = data.flags and
                 (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            contentResolver.takePersistableUriPermission(uri, flags)
             try {
                 contentResolver.takePersistableUriPermission(uri, flags)
                 rootFolder = DocumentFile.fromTreeUri(this, uri)
@@ -919,17 +918,56 @@ class MainActivity : Activity() {
             }.show()
     }
 
+    private var transferring = false
+
     private fun pastePending() {
+        if (transferring) { toast("Still working on the previous paste"); return }
         val source = pendingTransfer ?: run { toast("Clipboard is empty"); return }
         val destination = currentFolder ?: run { toast("Choose a destination folder first"); return }
-        if (source.uri == destination.uri) { toast("Source and destination are the same folder"); return }
-        val sourceUri = source.uri.toString().trimEnd(47.toChar()) + "/"
-        if (source.isDirectory && destination.uri.toString().startsWith(sourceUri)) { toast("A folder cannot be copied into itself"); return }
-        try {
-            copyDocument(source, destination)
-            if (pendingCut && !source.delete()) { toast("Copied, but the original could not be removed"); refreshFiles(); return }
-            pendingTransfer = null; pendingCut = false; refreshFiles(); toast("File operation completed")
-        } catch (_: Exception) { refreshFiles(); toast("Unable to copy this item. Check folder permissions and available space.") }
+        val move = pendingCut
+        if (source.isDirectory && isInside(destination, source)) {
+            toast("A folder cannot be copied into itself")
+            return
+        }
+        if (move && source.parentFile?.uri == destination.uri) {
+            toast("The item is already in this folder")
+            return
+        }
+        transferring = true
+        toast(if (move) "Moving…" else "Copying…")
+        Thread {
+            val error = try {
+                copyDocument(source, destination)
+                if (move && !source.delete()) "Copied, but the original could not be removed" else null
+            } catch (_: Exception) {
+                "Unable to copy this item. Check folder permissions and free space."
+            }
+            runOnUiThread {
+                transferring = false
+                if (error == null && pendingTransfer === source) {
+                    pendingTransfer = null
+                    pendingCut = false
+                }
+                if (!isDestroyed) {
+                    refreshFiles()
+                    toast(error ?: "File operation completed")
+                }
+            }
+        }.start()
+    }
+
+    // Walk SAF/file document parents instead of relying on URI string prefixes.
+    private fun isInside(child: DocumentFile, folder: DocumentFile): Boolean {
+        val folderUri = folder.uri.normalizeScheme()
+        var current: DocumentFile? = child
+        val visited = mutableSetOf<String>()
+        while (current != null) {
+            val key = current.uri.normalizeScheme().toString()
+            if (!visited.add(key)) return false
+            if (key == folderUri.toString()) return true
+            current = current.parentFile
+        }
+        return false
     }
 
     private fun copyDocument(source: DocumentFile, destination: DocumentFile) {
