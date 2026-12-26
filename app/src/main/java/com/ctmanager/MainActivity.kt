@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private var categoryFilter = ""
     private var pendingTransfer: DocumentFile? = null
     private var pendingCut = false
+    private lateinit var activityDatabase: FileActivityDatabase
     private val shizukuRequestCode = 2407
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == shizukuRequestCode) {
@@ -72,6 +73,7 @@ class MainActivity : Activity() {
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         Shizuku.addBinderReceivedListener(shizukuBinderListener)
         Shizuku.addBinderDeadListener(shizukuBinderDeadListener)
+        activityDatabase = FileActivityDatabase(this)
         buildScreen()
         restoreFolder()
         updateShizukuStatus()
@@ -113,7 +115,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setItems(arrayOf("Multi-select", "Create  ›", "Settings", "About", "Donate", "Paste", "Exit")) { _, which ->
+                    .setItems(arrayOf("Multi-select", "Create  ›", "Settings", "About", "Donate", "Paste", "Activity history", "Exit")) { _, which ->
                         when (which) {
                             0 -> toast("Long-press a file to open its actions")
                             1 -> AlertDialog.Builder(this@MainActivity)
@@ -124,7 +126,8 @@ class MainActivity : Activity() {
                                 .setPositiveButton("OK", null).show()
                             4 -> showSupportDialog()
                             5 -> pastePending()
-                            6 -> finish()
+                            6 -> showActivityHistory()
+                            7 -> finish()
                         }
                     }.show()
             }
@@ -393,6 +396,7 @@ class MainActivity : Activity() {
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         Shizuku.removeBinderReceivedListener(shizukuBinderListener)
         Shizuku.removeBinderDeadListener(shizukuBinderDeadListener)
+        if (::activityDatabase.isInitialized) activityDatabase.close()
         super.onDestroy()
     }
 
@@ -772,7 +776,10 @@ class MainActivity : Activity() {
                 }
                 val created = if (isFolder) parent.createDirectory(name)
                     else parent.createFile("text/plain", name)
-                if (created == null) toast("Failed to create item") else refreshFiles()
+                if (created == null) toast("Failed to create item") else {
+                    activityDatabase.record(if (isFolder) "CREATE_FOLDER" else "CREATE_FILE", name, created.uri.toString())
+                    refreshFiles()
+                }
             }.show()
     }
 
@@ -910,6 +917,7 @@ class MainActivity : Activity() {
                     return@setPositiveButton
                 }
                 if (file.renameTo(newName)) {
+                    activityDatabase.record("RENAME", newName, file.uri.toString())
                     refreshFiles()
                     toast("Renamed successfully")
                 } else {
@@ -944,6 +952,7 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 transferring = false
+                if (error == null) activityDatabase.record(if (move) "MOVE" else "COPY", source.name ?: "Unknown", destination.uri.toString())
                 if (error == null && pendingTransfer === source) {
                     pendingTransfer = null
                     pendingCut = false
@@ -994,6 +1003,27 @@ class MainActivity : Activity() {
         while (folder.findFile("$base ($index)$extension") != null) index++
         return "$base ($index)$extension"
     }
+    private fun showActivityHistory() {
+        val entries = activityDatabase.recent()
+        if (entries.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Activity history")
+                .setMessage("No file activity has been recorded yet.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Recent activity")
+            .setItems(entries.toTypedArray(), null)
+            .setPositiveButton("Close", null)
+            .setNeutralButton("Clear history") { _, _ ->
+                activityDatabase.writableDatabase.delete("file_activity", null, null)
+                toast("Activity history cleared")
+            }
+            .show()
+    }
+
     private fun showInfo(file: DocumentFile) {
         AlertDialog.Builder(this)
             .setTitle(file.name ?: "Info file")
@@ -1008,7 +1038,10 @@ class MainActivity : Activity() {
             .setMessage("Delete ${file.name}?")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
-                if (file.delete()) refreshFiles() else toast("Unable to delete item")
+                if (file.delete()) {
+                    activityDatabase.record("DELETE", file.name ?: "Unknown", file.uri.toString())
+                    refreshFiles()
+                } else toast("Unable to delete item")
             }.show()
     }
 
