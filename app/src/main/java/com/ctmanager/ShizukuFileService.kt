@@ -1,6 +1,5 @@
 package com.ctmanager
 
-import android.content.Context
 import androidx.annotation.Keep
 import org.json.JSONArray
 import org.json.JSONObject
@@ -9,9 +8,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 @Keep
-class ShizukuFileService @Keep constructor() : IShizukuFileService.Stub() {
-    @Keep
-    constructor(context: Context) : this()
+class ShizukuFileService : IShizukuFileService.Stub() {
 
     override fun destroy() {
         System.exit(0)
