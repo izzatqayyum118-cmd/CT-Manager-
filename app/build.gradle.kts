@@ -7,6 +7,10 @@ android {
     namespace = "com.ctmanager"
     compileSdk = 35
 
+    buildFeatures {
+        aidl = true
+    }
+
     defaultConfig {
         applicationId = "com.ctmanager"
         minSdk = 26
