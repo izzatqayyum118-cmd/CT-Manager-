@@ -31,8 +31,9 @@ import java.io.InputStreamReader
 class MainActivity : Activity() {
     companion object {
         init {
-            System.loadLibrary("ctnative")
-            System.loadLibrary("ct_rust")
+            // Native helpers are optional: a missing ABI must never crash app startup.
+            runCatching { System.loadLibrary("ctnative") }
+            runCatching { System.loadLibrary("ct_rust") }
         }
         @JvmStatic external fun nativeFileLabel(name: String): String
         @JvmStatic external fun rustFileCategory(name: String): String
@@ -40,6 +41,7 @@ class MainActivity : Activity() {
     private val pickFolderRequest = 4101
     private var currentFolder: DocumentFile? = null
     private var rootFolder: DocumentFile? = null
+    private val folderHistory = mutableListOf<DocumentFile>()
     private lateinit var content: LinearLayout
     private lateinit var locationLabel: TextView
     private lateinit var pathTitle: TextView
@@ -171,7 +173,8 @@ class MainActivity : Activity() {
         tool("Up", "↑") {
             val current = currentFolder
             if (current != null && current.uri != rootFolder?.uri) {
-                currentFolder = current.parentFile ?: rootFolder
+                currentFolder = if (folderHistory.isNotEmpty()) folderHistory.removeAt(folderHistory.lastIndex)
+                    else current.parentFile ?: rootFolder
                 refreshFiles()
             } else toast("Already at storage root")
         }
@@ -409,9 +412,15 @@ class MainActivity : Activity() {
             val flags = data.flags and
                 (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             contentResolver.takePersistableUriPermission(uri, flags)
-            rootFolder = DocumentFile.fromTreeUri(this, uri)
-            currentFolder = rootFolder
-            refreshFiles()
+            try {
+                contentResolver.takePersistableUriPermission(uri, flags)
+                rootFolder = DocumentFile.fromTreeUri(this, uri)
+                currentFolder = rootFolder
+                folderHistory.clear()
+                refreshFiles()
+            } catch (_: SecurityException) {
+                toast("Android did not grant access to this folder")
+            }
         }
     }
 
@@ -425,6 +434,7 @@ class MainActivity : Activity() {
         if (permission != null) {
             rootFolder = DocumentFile.fromTreeUri(this, permission.uri)
             currentFolder = rootFolder
+            folderHistory.clear()
             refreshFiles()
         } else {
             addEmptyState("Grant All files access to browse your device storage.")
@@ -442,6 +452,7 @@ class MainActivity : Activity() {
         val root = DocumentFile.fromFile(Environment.getExternalStorageDirectory())
         rootFolder = root
         currentFolder = root
+        folderHistory.clear()
         refreshFiles()
     }
 
@@ -478,7 +489,8 @@ class MainActivity : Activity() {
         val current = currentFolder
         val root = rootFolder
         if (current != null && root != null && current.uri != root.uri) {
-            currentFolder = current.parentFile ?: root
+            currentFolder = if (folderHistory.isNotEmpty()) folderHistory.removeAt(folderHistory.lastIndex)
+                else current.parentFile ?: root
             refreshFiles()
         } else {
             super.onBackPressed()
@@ -505,15 +517,22 @@ class MainActivity : Activity() {
         if (::pathTitle.isInitialized) pathTitle.text = folderName
         if (::pathSubtitle.isInitialized) pathSubtitle.text = folder.uri.lastPathSegment ?: "Selected folder"
         val protectedPath = isProtectedAndroidFolder(folder)
-        val entries = folder.listFiles().toList().filter { file ->
-            searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
-        }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
+        val entries = try {
+            folder.listFiles().toList().filter { file ->
+                searchQuery.isBlank() || (file.name ?: "").lowercase().contains(searchQuery)
+            }.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" })
+        } catch (_: Exception) {
+            toast("Unable to read this folder. Check its storage permission.")
+            emptyList()
+        }
         val folderCount = entries.count { it.isDirectory }
         val fileCount = entries.size - folderCount
         locationLabel.text = "$folderName  ·  $folderCount folders  ·  $fileCount files"
         if (folder.uri != rootFolder?.uri && searchQuery.isBlank()) {
             content.addView(explorerRow("parent", "..", "Parent folder") {
-                currentFolder = folder.parentFile ?: rootFolder; refreshFiles()
+                currentFolder = if (folderHistory.isNotEmpty()) folderHistory.removeAt(folderHistory.lastIndex)
+                else folder.parentFile ?: rootFolder
+            refreshFiles()
             })
         }
         if (entries.isEmpty()) {
@@ -532,13 +551,13 @@ class MainActivity : Activity() {
                 if (bytes >= 1048576) String.format("%.1f MB", bytes / 1048576.0)
                 else if (bytes >= 1024) String.format("%.1f KB", bytes / 1024.0) else "$bytes B"
             }
-            val icon = if (file.isDirectory) "folder" else try {
-                rustFileCategory(file.name ?: "")
-            } catch (_: UnsatisfiedLinkError) {
-                "file"
-            }
+            val icon = if (file.isDirectory) "folder" else fileCategory(file.name ?: "")
             content.addView(explorerRow(icon, file.name ?: "Unnamed file", subtitle) {
-                if (file.isDirectory) { currentFolder = file; refreshFiles() } else openFile(file)
+                if (file.isDirectory) {
+                    currentFolder?.let { folderHistory.add(it) }
+                    currentFolder = file
+                    refreshFiles()
+                } else openFile(file)
             }.apply { setOnLongClickListener { showFileActions(file); true } }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
     }
@@ -581,7 +600,10 @@ class MainActivity : Activity() {
             "document" -> 0xFFB5A5D8.toInt()
             "spreadsheet" -> 0xFF8FBF9A.toInt()
             "presentation" -> 0xFFD8B27C.toInt()
-            else -> muted
+            "code" -> 0xFF78A9D4.toInt()
+            "font" -> 0xFFB99BD6.toInt()
+            "database" -> 0xFF6FAEAA.toInt()
+            else -> 0xFF89918E.toInt()
         }
         val icon = FileTypeIcon(this, iconText, iconColor)
         row.addView(icon, LinearLayout.LayoutParams(dp(38), dp(42)))
@@ -609,91 +631,107 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun fileCategory(fileName: String): String {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "apk" -> "apk"
+            "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "jar", "apks", "xapk" -> "archive"
+            "png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic", "heif" -> "image"
+            "mp3", "wav", "flac", "aac", "ogg", "m4a", "opus", "mid", "midi" -> "audio"
+            "mp4", "mkv", "mov", "avi", "webm", "3gp", "mpeg", "mpg" -> "video"
+            "pdf" -> "pdf"
+            "txt", "md", "log", "ini", "cfg", "csv" -> "text"
+            "doc", "docx", "odt", "rtf" -> "document"
+            "xls", "xlsx", "ods" -> "spreadsheet"
+            "ppt", "pptx", "odp" -> "presentation"
+            "kt", "java", "cpp", "c", "h", "hpp", "js", "ts", "html", "css", "py", "rs", "json", "xml", "sh" -> "code"
+            "ttf", "otf", "woff", "woff2" -> "font"
+            "db", "sqlite", "sqlite3" -> "database"
+            else -> "file"
+        }
+    }
+
     private inner class FileTypeIcon(
         context: android.content.Context,
         private val kind: String,
         private val tint: Int
     ) : View(context) {
-        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            style = android.graphics.Paint.Style.STROKE
-            strokeWidth = dp(2).toFloat()
-            strokeCap = android.graphics.Paint.Cap.ROUND
-            strokeJoin = android.graphics.Paint.Join.ROUND
-            color = tint
+        private val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.FILL
         }
+        private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = dp(1.4f)
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        private val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        }
+
         override fun onDraw(canvas: android.graphics.Canvas) {
             super.onDraw(canvas)
             val w = width.toFloat()
             val h = height.toFloat()
-            val left = w * 0.29f
-            val top = h * 0.16f
-            val right = w * 0.72f
-            val bottom = h * 0.84f
-            val fold = w * 0.13f
-            val path = android.graphics.Path().apply {
-                moveTo(left, top)
-                lineTo(right - fold, top)
-                lineTo(right, top + fold)
-                lineTo(right, bottom)
-                lineTo(left, bottom)
+            val cx = w * .5f
+            if (kind == "folder" || kind == "parent") {
+                fill.color = tint
+                val tab = android.graphics.RectF(w*.15f, h*.22f, w*.53f, h*.40f)
+                canvas.drawRoundRect(tab, dp(3f), dp(3f), fill)
+                val body = android.graphics.RectF(w*.10f, h*.34f, w*.90f, h*.80f)
+                canvas.drawRoundRect(body, dp(5f), dp(5f), fill)
+                fill.color = 0x33FFFFFF
+                canvas.drawRoundRect(w*.15f, h*.40f, w*.84f, h*.48f, dp(3f), dp(3f), fill)
+                if (kind == "parent") {
+                    textPaint.color = 0xFF24301A.toInt()
+                    textPaint.textSize = dp(13f)
+                    canvas.drawText("↑", cx, h*.68f, textPaint)
+                }
+                return
+            }
+
+            // A consistent paper silhouette with a distinct, color-coded type label.
+            val paper = android.graphics.Path().apply {
+                moveTo(w*.25f, h*.10f)
+                lineTo(w*.62f, h*.10f)
+                lineTo(w*.82f, h*.30f)
+                lineTo(w*.82f, h*.88f)
+                lineTo(w*.25f, h*.88f)
                 close()
-                moveTo(right - fold, top)
-                lineTo(right - fold, top + fold)
-                lineTo(right, top + fold)
             }
-            canvas.drawPath(path, paint)
-            when (kind) {
-                "archive" -> {
-                    canvas.drawLine(w*.50f,h*.34f,w*.50f,h*.68f,paint)
-                    canvas.drawLine(w*.46f,h*.43f,w*.54f,h*.43f,paint)
-                    canvas.drawLine(w*.46f,h*.53f,w*.54f,h*.53f,paint)
-                }
-                "image" -> {
-                    canvas.drawCircle(w*.44f,h*.42f,w*.035f,paint)
-                    val p=android.graphics.Path().apply {
-                        moveTo(w*.34f,h*.69f); lineTo(w*.46f,h*.55f); lineTo(w*.54f,h*.64f); lineTo(w*.62f,h*.52f); lineTo(w*.68f,h*.60f)
-                    }
-                    canvas.drawPath(p,paint)
-                }
-                "audio" -> {
-                    canvas.drawLine(w*.54f,h*.35f,w*.54f,h*.65f,paint)
-                    canvas.drawLine(w*.54f,h*.35f,w*.66f,h*.32f,paint)
-                    canvas.drawCircle(w*.47f,h*.67f,w*.055f,paint)
-                    canvas.drawCircle(w*.61f,h*.63f,w*.055f,paint)
-                }
-                "video" -> {
-                    val p=android.graphics.Path().apply {
-                        moveTo(w*.45f,h*.43f); lineTo(w*.62f,h*.52f); lineTo(w*.45f,h*.62f); close()
-                    }
-                    canvas.drawPath(p,paint)
-                }
-                "document" -> {
-                    canvas.drawLine(w*.39f,h*.45f,w*.62f,h*.45f,paint)
-                    canvas.drawLine(w*.39f,h*.55f,w*.62f,h*.55f,paint)
-                    canvas.drawLine(w*.39f,h*.65f,w*.58f,h*.65f,paint)
-                }
-                "spreadsheet" -> {
-                    canvas.drawRect(w*.37f,h*.37f,w*.64f,h*.68f,paint)
-                    canvas.drawLine(w*.37f,h*.48f,w*.64f,h*.48f,paint)
-                    canvas.drawLine(w*.37f,h*.58f,w*.64f,h*.58f,paint)
-                    canvas.drawLine(w*.50f,h*.37f,w*.50f,h*.68f,paint)
-                }
-                "presentation" -> {
-                    canvas.drawRect(w*.36f,h*.38f,w*.65f,h*.61f,paint)
-                    canvas.drawLine(w*.50f,h*.61f,w*.50f,h*.72f,paint)
-                    canvas.drawLine(w*.43f,h*.72f,w*.57f,h*.72f,paint)
-                }
-                "folder", "parent" -> {
-                    paint.style=android.graphics.Paint.Style.FILL
-                    canvas.drawRoundRect(w*.22f,h*.38f,w*.78f,h*.68f,dp(4).toFloat(),dp(4).toFloat(),paint)
-                    paint.style=android.graphics.Paint.Style.STROKE
-                }
-                else -> {
-                    canvas.drawLine(w*.40f,h*.48f,w*.61f,h*.48f,paint)
-                    canvas.drawLine(w*.40f,h*.58f,w*.61f,h*.58f,paint)
-                    if (kind == "pdf") canvas.drawLine(w*.40f,h*.68f,w*.56f,h*.68f,paint)
-                }
+            fill.color = 0xFFE9ECE9.toInt()
+            canvas.drawPath(paper, fill)
+            fill.color = tint
+            val fold = android.graphics.Path().apply {
+                moveTo(w*.62f, h*.10f)
+                lineTo(w*.62f, h*.30f)
+                lineTo(w*.82f, h*.30f)
+                close()
             }
+            canvas.drawPath(fold, fill)
+            canvas.drawRoundRect(w*.29f, h*.48f, w*.75f, h*.75f, dp(3f), dp(3f), fill)
+            val tag = when (kind) {
+                "apk" -> "APK"
+                "archive" -> "ZIP"
+                "image" -> "IMG"
+                "audio" -> "♪"
+                "video" -> "▶"
+                "pdf" -> "PDF"
+                "text" -> "TXT"
+                "document" -> "DOC"
+                "spreadsheet" -> "XLS"
+                "presentation" -> "PPT"
+                "code" -> "</>"
+                "font" -> "Aa"
+                "database" -> "DB"
+                else -> "FILE"
+            }
+            textPaint.color = 0xFFFFFFFF.toInt()
+            textPaint.textSize = dp(if (tag.length > 3) 7f else 9f)
+            canvas.drawText(tag, cx, h*.66f, textPaint)
+            stroke.color = tint
+            stroke.strokeWidth = dp(1f)
+            canvas.drawLine(w*.34f, h*.39f, w*.58f, h*.39f, stroke)
         }
     }
 
