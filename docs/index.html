@@ -1,22 +1,138 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10120f"><meta name="description" content="CT Manager — a thoughtful file manager project for Android.">
-<title>CT Manager — Files, made simple.</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f2ec">
+<meta name="description" content="CT Manager is an independent file manager project for Android. Follow development, releases and project updates.">
+<title>CT Manager — Android file management</title>
 <style>
-:root{color-scheme:dark;--bg:#10120f;--surface:#191d18;--surface2:#20251e;--text:#f0f1e9;--muted:#a6ad9e;--line:#ffffff18;--green:#b7c99a;--green-dark:#293323}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 system-ui,-apple-system,Segoe UI,sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1060px,calc(100% - 40px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.4px}.mark{width:34px;height:34px;border:1px solid #d5e0c333;border-radius:10px;display:grid;place-items:center;color:var(--green);font-size:12px;font-weight:800}.links{display:flex;gap:26px;color:var(--muted);font-size:13px}.links a:hover,.quiet:hover{color:var(--green)}.button{display:inline-block;padding:11px 17px;border-radius:8px;background:var(--green);color:#182015;font-weight:750;font-size:13px}.quiet{color:var(--muted);font-size:13px}.hero{padding:104px 0 96px;display:grid;grid-template-columns:1fr .9fr;gap:55px;align-items:center}.kicker{font-size:11px;letter-spacing:2px;color:var(--green);font-weight:750}.hero h1{font-size:clamp(46px,6vw,72px);line-height:1.06;letter-spacing:-3.5px;margin:18px 0}.hero h1 span,h2 span{color:var(--green)}.lead{max-width:470px;color:var(--muted);font-size:16px}.actions{display:flex;gap:22px;align-items:center;margin:28px 0}.device{max-width:350px;width:100%;margin:auto;background:#171c16;border:1px solid #d5e0c326;border-radius:22px;padding:20px;box-shadow:0 24px 70px #0005}.device-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.device h3{font-size:25px;margin:8px 0 16px}.search,.storage,.folder,.file{background:#ffffff08;border:1px solid var(--line);border-radius:9px;padding:12px;margin:9px 0}.search{color:#9da594;font-size:12px}.storage{font-size:12px}.storage strong{float:right;color:var(--green)}.track{height:5px;background:#ffffff1b;border-radius:5px;margin:10px 0 5px}.track i{display:block;width:58%;height:100%;background:var(--green);border-radius:5px}.device-label{font-size:12px;font-weight:700;margin:17px 0 8px}.folders{display:grid;grid-template-columns:1fr 1fr;gap:8px}.folder{margin:0;font-size:12px}.folder b{display:block;margin-top:4px}.file{font-size:11px;color:var(--muted)}.section{padding:78px 0;border-top:1px solid var(--line)}h2{font-size:clamp(32px,4.5vw,46px);line-height:1.15;letter-spacing:-1.8px;margin:13px 0}.intro{color:var(--muted);max-width:550px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:30px}.card{padding:23px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.card .symbol{color:var(--green);font-size:19px}.card h3{font-size:16px;margin:8px 0}.card p{font-size:13px;color:var(--muted);margin:0}.note{font-size:12px;color:var(--muted);margin-top:18px}.about{display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center}.download{display:flex;align-items:center;justify-content:space-between;gap:25px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:32px}.download p{color:var(--muted);font-size:13px}.faq details{border-bottom:1px solid var(--line);padding:16px 0}.faq summary{cursor:pointer;font-weight:650}.faq details p{color:var(--muted);font-size:13px}.community{padding:42px 0;background:#1b2419;border-top:1px solid #d5e0c322}.community p{color:var(--muted)}.footer{padding:27px 0;display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:12px}.footer a{margin-left:18px}@media(max-width:700px){.links{display:none}.hero{grid-template-columns:1fr;padding:68px 0;gap:38px}.hero h1{letter-spacing:-2.5px}.device{max-width:100%}.grid,.about{grid-template-columns:1fr}.section{padding:62px 0}.download{display:block;padding:24px}.download .button{margin-top:8px}.footer{flex-wrap:wrap}}
+:root{color-scheme:light;--paper:#f3f2ec;--ink:#242720;--muted:#77796f;--line:#d9d9cf;--green:#536747;--pale:#e8e9df;--white:#fbfbf7}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Helvetica Neue",Helvetica,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--green)}
+.wrap{width:min(1080px,calc(100% - 48px));margin:auto}
+header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:16px;font-weight:700;letter-spacing:-.5px;display:flex;gap:10px;align-items:center}
+.brand-mark{width:27px;height:27px;border:1.5px solid var(--green);border-radius:6px;display:grid;place-items:center;color:var(--green);font-size:10px;font-weight:800;letter-spacing:-.5px}
+nav{display:flex;gap:27px;font-size:13px;color:var(--muted)}
+.nav-action{font-size:13px;color:var(--green);font-weight:700}
+.hero{padding:105px 0 94px;display:grid;grid-template-columns:1.25fr .75fr;gap:70px;align-items:end}
+.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--green);font-weight:700}
+h1{font-size:clamp(48px,7vw,82px);line-height:.98;letter-spacing:-5px;font-weight:600;margin:22px 0 25px;max-width:700px}
+.lead{font-size:18px;line-height:1.6;color:#5f6258;max-width:570px}
+.hero-aside{border-left:1px solid var(--line);padding:8px 0 8px 25px;color:var(--muted);font-size:13px}
+.hero-aside p{margin:0 0 16px}
+.text-link{color:var(--green);font-weight:700;font-size:13px}
+.section{border-top:1px solid var(--line);padding:65px 0}
+.section-head{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-bottom:34px}
+h2{font-size:30px;line-height:1.15;letter-spacing:-1.2px;font-weight:600;margin:8px 0}
+.section-intro{max-width:460px;color:var(--muted);font-size:14px;margin:5px 0}
+.project-list{border-top:1px solid var(--line)}
+.project-row{display:grid;grid-template-columns:180px 1fr auto;gap:25px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+.project-row h3{font-size:15px;margin:0;font-weight:650}
+.project-row p{font-size:13px;color:var(--muted);margin:0}
+.row-mark{font-size:11px;color:var(--green);text-transform:uppercase;letter-spacing:1px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:70px}
+.copy{max-width:490px;color:#62655c;font-size:14px}
+.meta{border-top:1px solid var(--line)}
+.meta div{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.meta span:first-child{color:var(--muted)}
+.download-panel{background:var(--pale);padding:30px;display:flex;justify-content:space-between;align-items:center;gap:25px}
+.download-panel h2{margin:5px 0}
+.download-panel p{margin:0;color:var(--muted);font-size:13px}
+.button{display:inline-block;background:var(--green);color:white;padding:11px 17px;font-size:12px;font-weight:700;white-space:nowrap}
+.button:hover{background:#3f5235;color:white}
+.faq{max-width:760px;margin-left:0}
+details{border-top:1px solid var(--line);padding:16px 0}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-size:14px;font-weight:650}
+details p{color:var(--muted);font-size:13px;margin:12px 0 0;max-width:620px}
+footer{border-top:1px solid var(--line);padding:25px 0 35px;display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:12px}
+footer span:last-child{display:flex;gap:20px}
+@media(max-width:700px){
+.wrap{width:min(100% - 36px,560px)}
+header{height:65px}nav{display:none}
+.hero{padding:76px 0 65px;grid-template-columns:1fr;gap:34px}
+h1{font-size:clamp(48px,13vw,68px);letter-spacing:-3.5px}
+.lead{font-size:16px}
+.hero-aside{max-width:400px}
+.section{padding:48px 0}
+.section-head,.split{grid-template-columns:1fr;gap:12px}
+h2{font-size:27px}
+.project-row{grid-template-columns:1fr auto;gap:5px 12px}
+.project-row h3{grid-column:1}
+.project-row p{grid-column:1}
+.row-mark{grid-column:2;grid-row:1/3}
+.download-panel{display:block;padding:24px}
+.download-panel .button{margin-top:20px}
+footer{flex-direction:column}
+}
 </style>
 </head>
 <body>
-<header class="wrap nav"><a class="brand" href="#top"><span class="mark">CT</span> CT Manager</a><nav class="links"><a href="#features">Features</a><a href="#about">About</a><a href="#faq">FAQ</a></nav><a class="button" href="#download">Downloads ↗</a></header>
+<header class="wrap">
+<a class="brand" href="#top"><span class="brand-mark">CT</span><span>CT Manager</span></a>
+<nav aria-label="Main navigation"><a href="#project">Project</a><a href="#development">Development</a><a href="#faq">FAQ</a></nav>
+<a class="nav-action" href="https://github.com/kazuki-takahashi118/CT-Manager-/releases">Releases ↗</a>
+</header>
 <main id="top">
-<section class="wrap hero"><div><div class="kicker">A FILE MANAGER FOR ANDROID</div><h1>Files,<br><span>made simple.</span></h1><p class="lead">A straightforward place to browse and manage your files. CT Manager is an independent project, growing one useful feature at a time.</p><div class="actions"><a class="button" href="#download">View downloads</a><a class="quiet" href="#features">Take a look ↓</a></div><p class="quiet">Independent Android project · In active development</p></div>
-<div class="device"><div class="device-top"><span>9:41</span><span>•••</span></div><h3>My files</h3><div class="search">⌕ &nbsp; Search in files</div><div class="storage">Internal storage <strong>58% used</strong><div class="track"><i></i></div><span>37.1 GB of 64 GB</span></div><div class="device-label">Browse categories</div><div class="folders"><div class="folder">▤ <b>Documents</b><span class="quiet">24 items</span></div><div class="folder">▧ <b>Pictures</b><span class="quiet">186 items</span></div><div class="folder">▷ <b>Videos</b><span class="quiet">12 items</span></div><div class="folder">♫ <b>Music</b><span class="quiet">38 items</span></div></div><div class="device-label">Recent</div><div class="file">PDF &nbsp; Project-notes.pdf</div></div></section>
-<section class="wrap section" id="features"><div class="kicker">FEATURES</div><h2>Useful tools.<br><span>No extra noise.</span></h2><p class="intro">The aim is to make everyday file management feel clear and familiar. Features are being developed over time.</p><div class="grid"><article class="card"><div class="symbol">▤</div><h3>File browsing</h3><p>Move through folders and find your files in a clean, readable layout.</p></article><article class="card"><div class="symbol">⌕</div><h3>Search</h3><p>A quicker way to locate the files you need.</p></article><article class="card"><div class="symbol">▧</div><h3>File operations</h3><p>Everyday file actions are part of the project's development goals.</p></article><article class="card"><div class="symbol">▣</div><h3>Archive support</h3><p>Archive features are planned; check the release notes for current availability.</p></article></div><p class="note">The preview is illustrative. Features shown here may not be available in the current build.</p></section>
-<section class="section" id="about"><div class="wrap about"><div><div class="kicker">ABOUT CT MANAGER</div><h2>A small project<br><span>with room to grow.</span></h2></div><div><p class="intro">CT Manager is an independent Android file manager project focused on a simple experience and practical tools. Development is ongoing, and feedback helps shape what comes next.</p><a class="quiet" href="https://github.com/kazuki-takahashi118/CT-Manager-" target="_blank" rel="noopener">Explore the source on GitHub ↗</a></div></div></section>
-<section class="wrap section" id="download"><div class="download"><div><div class="kicker">DOWNLOAD</div><h2>Get the latest build.</h2><p>Visit GitHub Releases for available downloads and version notes.</p><a class="button" href="https://github.com/kazuki-takahashi118/CT-Manager-/releases" target="_blank" rel="noopener">Open releases ↗</a></div><div><b>CT Manager</b><p>Platform: Android<br>Updates: GitHub Releases</p></div></div></section>
-<section class="wrap section faq" id="faq"><div class="kicker">FAQ</div><h2>Good to <span>know.</span></h2><details><summary>Where can I download the app?</summary><p>Use the official GitHub Releases page. If no release is listed, an installable build has not been published yet.</p></details><details><summary>Is every feature on this page available now?</summary><p>No. Some items describe development goals. Check the release notes for the exact features in each version.</p></details><details><summary>Why are some Android folders restricted?</summary><p>Android limits access to certain folders. Availability depends on the Android version, system permissions, and app implementation.</p></details><details><summary>How do I report a problem?</summary><p>Open an issue in the GitHub repository or share feedback with the community.</p></details></section>
-<section class="community"><div class="wrap"><div class="kicker">COMMUNITY</div><h2>Follow development.</h2><p>Suggestions, bug reports, and feedback are welcome.</p><a class="button" href="https://discord.gg/SvpAspkV7" target="_blank" rel="noopener">Join the Discord ↗</a></div></section>
-</main><footer class="wrap footer"><span>© CT Manager · Independent project</span><span><a href="https://github.com/kazuki-takahashi118/CT-Manager-" target="_blank" rel="noopener">GitHub</a><a href="https://discord.gg/SvpAspkV7" target="_blank" rel="noopener">Discord</a></span></footer>
-</body></html>
+<section class="wrap hero">
+<div>
+<div class="eyebrow">An independent Android project</div>
+<h1>Manage your files.<br>Keep it simple.</h1>
+<p class="lead">CT Manager is a file manager project for Android, built around a straightforward idea: everyday file management should feel clear, practical and familiar.</p>
+</div>
+<aside class="hero-aside">
+<p>Open development. Practical tools. A project that grows with feedback.</p>
+<a class="text-link" href="https://github.com/kazuki-takahashi118/CT-Manager-">View the repository ↗</a>
+</aside>
+</section>
+<section class="wrap section" id="project">
+<div class="section-head">
+<div><div class="eyebrow">01 / The project</div><h2>What is CT Manager?</h2></div>
+<p class="section-intro">A work-in-progress Android file manager. This site is the home for project information, release links and development updates.</p>
+</div>
+<div class="project-list">
+<div class="project-row"><h3>File management</h3><p>Focused on common ways to browse and organise files.</p><span class="row-mark">Core goal</span></div>
+<div class="project-row"><h3>Android first</h3><p>Designed as a mobile application, with phone screens in mind.</p><span class="row-mark">Platform</span></div>
+<div class="project-row"><h3>Open development</h3><p>Follow source changes, report issues and track published versions.</p><span class="row-mark">GitHub</span></div>
+</div>
+</section>
+<section class="wrap section" id="development">
+<div class="split">
+<div><div class="eyebrow">02 / Development</div><h2>Built in the open.</h2><p class="copy">CT Manager is still being developed. Features and compatibility can change between builds, so the release notes are the best place to check what is actually available. No feature is promised here unless it has been confirmed in a published version.</p><a class="text-link" href="https://github.com/kazuki-takahashi118/CT-Manager-/issues">Report an issue ↗</a></div>
+<div class="meta">
+<div><span>Project</span><strong>CT Manager</strong></div>
+<div><span>Platform</span><strong>Android</strong></div>
+<div><span>Availability</span><strong>See releases</strong></div>
+<div><span>Source</span><strong><a href="https://github.com/kazuki-takahashi118/CT-Manager-">GitHub ↗</a></strong></div>
+</div>
+</div>
+</section>
+<section class="wrap section" id="download">
+<div class="download-panel">
+<div><div class="eyebrow">03 / Downloads</div><h2>Find the latest build.</h2><p>Published APKs and version details are listed on GitHub Releases.</p></div>
+<a class="button" href="https://github.com/kazuki-takahashi118/CT-Manager-/releases">View releases ↗</a>
+</div>
+</section>
+<section class="wrap section faq" id="faq">
+<div class="eyebrow">04 / Help</div><h2>Frequently asked questions</h2>
+<details><summary>Where can I download CT Manager?</summary><p>Open the GitHub Releases page. If there is no published release, an installable build is not available there yet.</p></details>
+<details><summary>Are all planned features available?</summary><p>No. CT Manager is under development. Check the notes for each release to see what that build includes.</p></details>
+<details><summary>How can I report a bug or suggest a feature?</summary><p>Use the Issues section of the GitHub repository, or join the community Discord.</p></details>
+<details><summary>Why can't an app access some Android folders?</summary><p>Android restricts access to certain locations. What an app can access depends on the Android version and the permissions supported by the app.</p></details>
+</section>
+<section class="wrap section">
+<div class="section-head">
+<div><div class="eyebrow">05 / Community</div><h2>Stay in the loop.</h2></div>
+<p class="section-intro">Follow the repository for code and release updates, or join the Discord to share feedback and talk about the project.</p>
+</div>
+<a class="text-link" href="https://discord.gg/SvpAspkV7">Join the CT Manager Discord ↗</a>
+</section>
+</main>
+<footer class="wrap"><span>CT Manager · Independent Android project</span><span><a href="https://github.com/kazuki-takahashi118/CT-Manager-">GitHub</a><a href="https://discord.gg/SvpAspkV7">Discord</a></span></footer>
+</body>
+</html>
